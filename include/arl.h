@@ -120,13 +120,12 @@ arlfn(Hotl_Arl_T, append)(ArlOf(Hotl_Arl_T)* a, const Hotl_Arl_T* ptr) {
 
 
 static inline Hotl_Arl_T* arlfn(Hotl_Arl_T, begin)(ArlOf(Hotl_Arl_T)*a) { return a ? a->items : NULL; }
-/*
- * We test whether items is NULL to avoid clang message:
- * runtime error: applying zero offset to null pointer
- *  SUMMARY: UndefinedBehaviorSanitizer: undefined-behavior
- */
+
 static inline Hotl_Arl_T*
-arlfn(Hotl_Arl_T, end)(ArlOf(Hotl_Arl_T)*a) { return a->items ? a->items + a->len : a->items; }
+arlfn(Hotl_Arl_T, end)(ArlOf(Hotl_Arl_T)*a) { 
+    if (!a) abort();
+    return a->items ? a->items + a->len : a->items;
+}
 
 
 static inline Hotl_Arl_T*
