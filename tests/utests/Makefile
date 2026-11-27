@@ -5,12 +5,40 @@
 # notice and this notice are preserved.  This file is offered as-is,
 # without any warranty.
 
-CFLAGS:=-g -std=c2x -Wall -Wextra -Werror -pedantic -Wold-style-definition -Wunused-function
+CFLAGS = -g -O2 \
+	-D_FORTIFY_SOURCE=3 \
+	-Wall \
+	-Wcast-align \
+	-Wconversion \
+	-Werror \
+	-Wextra \
+	-Wformat=2 \
+	-Winit-self \
+	-Wl,-z,noexecstack \
+	-Wl,-z,now \
+	-Wl,-z,relro \
+	-Wmissing-prototypes \
+	-Wnull-dereference \
+	-Wold-style-definition \
+	-Wshadow \
+	-Wtrampolines \
+	-Wuninitialized \
+	-Wunused-function \
+	-Wunused-label \
+	-Wunused-result \
+	-Wunused-value \
+	-Wunused-variable \
+	-fPIE -pie \
+	-fstack-clash-protection \
+	-fstack-protector-strong \
+	-ftrivial-auto-var-init=zero \
+	-pedantic  
+
 SANITIZE_FLAGS:= -fsanitize=leak -fsanitize=address -fsanitize=undefined \
 				 -fsanitize=null -fsanitize=bounds -fsanitize=pointer-overflow
 
-BUILD=../../build
-OBJDIR=../../build
+BUILD=../build
+OBJDIR=$(BUILD)
 SRCDIR=src
 INCLUDE=../../include
 HEADERS=$(wildcard $(INCLUDE)/*.h)

@@ -23,15 +23,15 @@ along with hotl; see the file LICENSE or see
 #include <lipset.h>             /* LipOf(int) */
 
 #define Hotl_LipSet_T char
-int cmp_char(const char* s, const char* t) { return memcmp(s, t, sizeof(char)); }
+static int cmp_char(const char* s, const char* t) { return memcmp(s, t, sizeof(char)); }
 #define Hotl_LipSet_T_Cmp cmp_char
-int cpy_char(char* dest, const char* src) { memmove(dest, src, sizeof(char)); return 0; }
+static int cpy_char(char* dest, const char* src) { memmove(dest, src, sizeof(char)); return 0; }
 #define Hotl_LipSet_T_Cpy cpy_char
-size_t hash_char(char* s) { return hotl_djb2_k33_with_seed(s, sizeof(char), 5381); }
+static size_t hash_char(char* s) { return hotl_djb2_k33_with_seed(s, sizeof(char), 5381); }
 #define Hotl_LipSet_Hash  hash_char
 #include <lipset.h>             /* LipOf(char) */
 
-int test_0(void) {
+static int test_0(void) {
     int status = 1;
     LipOf(int)* x = &(LipOf(int)){0};
 
@@ -44,7 +44,7 @@ int test_0(void) {
 }
 
 
-int test_1(void) {
+static int test_1(void) {
     int status = 1;
     LipOf(int)* x = &(LipOf(int)){0};
     size_t initsz = 4;
@@ -67,7 +67,7 @@ int test_1(void) {
     clean_and_ret(status, clean, lipfn(int,clean)(x));
 }
 
-int test_2(void) {
+static int test_2(void) {
     int status = 1;
     LipOf(int)* x = &(LipOf(int)){0};
     size_t initsz = 1000;
@@ -89,7 +89,7 @@ int test_2(void) {
     clean_and_ret(status, clean, lipfn(int,clean)(x));
 }
 
-int test_3(void) {
+static int test_3(void) {
     int status = 1;
     LipOf(int)* x = &(LipOf(int)){0};
     size_t initsz = 10;
@@ -124,7 +124,7 @@ int test_3(void) {
 }
 
 
-int test_4(void) {
+static int test_4(void) {
     int status = 1;
     LipOf(char)* x = &(LipOf(char)){0};
     size_t initsz = 10;

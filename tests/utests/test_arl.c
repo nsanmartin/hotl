@@ -19,7 +19,7 @@ along with hotl; see the file LICENSE or see
 #include <stdio.h>
 #include <utests.h>
 
-int value_cmp(void* x, void* y) {
+static int value_cmp(void* x, void* y) {
     return strcmp(x, y);
 }
 
@@ -32,13 +32,13 @@ typedef struct { int x, y; float f; } Foo;
 #include <arl.h>
 
 typedef char* cstr;
-int cstr_copy(cstr* dst, const cstr* src) {
+static int cstr_copy(cstr* dst, const cstr* src) {
     *dst = strdup(*src);
     return *dst == 0x0;
 }
 
-int cstr_compare(cstr* s, cstr* t) { return strcmp(*s, *t); }
-void cstrp_free(cstr* p) { free(*p); }
+static int cstr_compare(cstr* s, cstr* t) { return strcmp(*s, *t); }
+static void cstrp_free(cstr* p) { free(*p); }
 #define Hotl_Arl_T cstr
 #define Hotl_Arl_T_Cpy cstr_copy
 #define Hotl_Arl_T_Cmp cstr_compare
@@ -49,7 +49,7 @@ typedef Foo* Fooptr;
 #define Hotl_Arl_T Fooptr
 #include <arl.h>
 
-int arl_not_found(void) {
+static int arl_not_found(void) {
     int status = 1;
     ArlOf(int)* x = &(ArlOf(int)){0};
 
@@ -68,21 +68,21 @@ int arl_not_found(void) {
         ptr = arlfn(int, append)(x, &i);
         utest_assert(ptr, clean);
 
-        value = arlfn(int, at)(x, i + 2);
+        value = arlfn(int, at)(x, (size_t)i + 2);
         utest_assert(!value, clean);
     }
 
     clean_and_ret(status, clean, arlfn(int, clean)(x));
 }
 
-int test_arl_1(void) {
+static int test_arl_1(void) {
     int status = 1;
     const size_t test_len = 10000;
 
     ArlOf(int)* x = &(ArlOf(int)){0};
 
     for (size_t i = 0; i < test_len; ++i) {
-        int v = 3*i;
+        int v = 3*(int)i;
         int* ptr = arlfn(int, append)(x, &v);
         utest_assert(ptr, clean);
     }
@@ -99,7 +99,7 @@ int test_arl_1(void) {
 }
 
 
-int test_arl_2(void) {
+static int test_arl_2(void) {
     int status = 1;
 
     ArlOf(Foo)* x = &(ArlOf(Foo)){0};
@@ -115,7 +115,7 @@ int test_arl_2(void) {
     clean_and_ret(status, clean, arlfn(Foo, clean)(x));
 }
 
-int test_arl_string(void) {
+static int test_arl_string(void) {
     int status = 1;
 
     ArlOf(cstr)* x = &(ArlOf(cstr)){0};
@@ -140,7 +140,7 @@ int test_arl_string(void) {
 }
 
 
-int test_arl_find_int(void) {
+static int test_arl_find_int(void) {
     int status = 1;
 
     ArlOf(int)* x = &(ArlOf(int)){0};
@@ -173,7 +173,7 @@ int test_arl_find_int(void) {
     clean_and_ret(status, clean, arlfn(int, clean)(x));
 }
 
-int test_arl_find_string(void) {
+static int test_arl_find_string(void) {
     int status = 1;
     ArlOf(cstr)* x = &(ArlOf(cstr)){0};
 
@@ -204,7 +204,7 @@ int test_arl_find_string(void) {
     clean_and_ret(status, clean, arlfn(cstr, clean)(x));
 }
 
-int test_arl_it(void) {
+static int test_arl_it(void) {
     int status = 1;
     const int min = -999;
     const int max = 999;
@@ -238,7 +238,7 @@ int test_arl_it(void) {
 
 
 
-int test_arl_find_str(void) {
+static int test_arl_find_str(void) {
     int status = 1;
 
     ArlOf(cstr)* x = &(ArlOf(cstr)){0};

@@ -26,7 +26,7 @@ along with hotl; see the file LICENSE or see
 #include <buf.h>
 
 /* calloc */
-int test_0(void) {
+static int test_0(void) {
     int status = 1;
     BufOf(int)* x = &(BufOf(int)){0};
     size_t initsz = 4;
@@ -44,7 +44,7 @@ int test_0(void) {
 }
 
 /* append */
-int test_1(void) {
+static int test_1(void) {
     int status = 1;
     BufOf(int)* x = &(BufOf(int)){0};
 
@@ -83,7 +83,7 @@ int test_1(void) {
 }
 
 /* reset */
-int test_2(void) {
+static int test_2(void) {
     int status = 1;
     BufOf(int)* x = &(BufOf(int)){0};
 
@@ -110,7 +110,7 @@ int test_2(void) {
     clean_and_ret(status, clean, buffn(int, clean)(x));
 }
 
-int test_3_check(BufOf(int)*x, int* a, size_t n) {
+static int test_3_check(BufOf(int)*x, int* a, size_t n) {
     buffn(int, append)(x, a, n);
 
     int* it = buffn(int, begin)(x);
@@ -127,7 +127,7 @@ int test_3_check(BufOf(int)*x, int* a, size_t n) {
     return 0;
 }
 
-int test_3(void) {
+static int test_3(void) {
     int status = 1;
     BufOf(int)* x = &(BufOf(int)){0};
 
@@ -154,7 +154,7 @@ int test_3(void) {
     clean_and_ret(status, clean, buffn(int, clean)(x));
 }
 
-int test_4(void) {
+static int test_4(void) {
     int status = 1;
     BufOf(int)* x = &(BufOf(int)){0};
 
@@ -192,7 +192,7 @@ int test_4(void) {
     clean_and_ret(status, clean, buffn(int, clean)(x));
 }
 
-int test_5(void) {
+static int test_5(void) {
     int* elem;
     int status = 1;
     BufOf(int)* x = &(BufOf(int)){0};
@@ -231,7 +231,7 @@ int test_5(void) {
     clean_and_ret(status, clean, buffn(int, clean)(x));
 }
 
-int test_6(void) {
+static int test_6(void) {
     int status = 1;
     BufOf(char)* x = &(BufOf(char)){0};
 
@@ -241,20 +241,20 @@ int test_6(void) {
     char* fourth = "Fourth";
 
 
-    buffn(char, prepend)(x, fourth, sizeof fourth);
-    buffn(char, prepend)(x, third, sizeof third);
-    buffn(char, prepend)(x, second, sizeof second);
-    buffn(char, prepend)(x, first, sizeof first);
+    buffn(char, prepend)(x, fourth, strlen(fourth));
+    buffn(char, prepend)(x, third, strlen(third));
+    buffn(char, prepend)(x, second, strlen(second));
+    buffn(char, prepend)(x, first, strlen(first));
     buffn(char, append)(x, "\0", 1);
     utest_assert(x->items, clean);
     utest_assert(!strcmp(x->items, "First" "Second" "Third" "Fourth"), clean);
 
     buffn(char, reset)(x);
 
-    buffn(char, prepend)(x, fourth, sizeof fourth);
-    buffn(char, prepend)(x, third, sizeof third);
-    buffn(char, prepend)(x, second, sizeof second);
-    buffn(char, prepend)(x, first, sizeof first);
+    buffn(char, prepend)(x, fourth, strlen(fourth));
+    buffn(char, prepend)(x, third, strlen(third));
+    buffn(char, prepend)(x, second, strlen(second));
+    buffn(char, prepend)(x, first, strlen(first));
     buffn(char, append)(x, "\0", 1);
     utest_assert(x->items, clean);
     utest_assert(!strcmp(x->items, "First" "Second" "Third" "Fourth"), clean);
@@ -269,6 +269,7 @@ int main(void) {
         + test_3()
         + test_4()
         + test_5()
+        + test_6()
         ;
 
 	if (failures) {

@@ -20,7 +20,7 @@ without any warranty.*/
 #include <arl.h>
 
 
-static int fill_table(LipOf(cstr,size_t)* ht, long n_words) {
+static int fill_table(LipOf(cstr,size_t)* ht, size_t n_words) {
 #define WSZ 1 + 2 * sizeof(int)
     size_t zero = 0;
     char w[WSZ];
@@ -63,12 +63,12 @@ static int run(size_t initial_capacity, size_t n_words) {
 
 int main(int argc, char* argv[]) {
     if (argc == 4 || argc == 3) {
-        const long N = strtol(argv[1], 0, 0);
-        const long CAPACITY = strtol(argv[2], 0, 0);
+        const long unsigned N = strtoul(argv[1], 0, 0);
+        const long unsigned CAPACITY = strtoul(argv[2], 0, 0);
         if (!CAPACITY) { perror("CAPACITY must not be zero, aborting."); return EXIT_FAILURE; }
-        const long SEED = argc == 3 ? 8 : strtol(argv[3], 0, 0);
+        const unsigned SEED = (unsigned)(argc == 3 ? 8 : strtoul(argv[3], 0, 0));
         srand(SEED);
-        printf("N: %ld, [INITIAL_CAPACITY]: %ld, SEED: %ld\n", N, CAPACITY, SEED);
+        printf("N: %ld, [INITIAL_CAPACITY]: %ld, SEED: %u\n", N, CAPACITY, SEED);
         return run(CAPACITY, N);
     } else {
         printf("usage %s N CAPACITY SEED\n", argv[0]);

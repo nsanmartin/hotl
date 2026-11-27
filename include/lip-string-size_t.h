@@ -45,7 +45,9 @@ static inline int stringp_compare(string* s1, string* s2) {
     for (size_t i = 0; i < len; ++i) {
         if (s1->s[i] != s2->s[i]) { return s1->s[i] - s2->s[i]; }
     }
-    return s1->len - s2->len;
+    if ( s1->len == s2->len ) return 0;
+    if ( s1->len < s2->len ) return -1;
+    return 1;
 }
 
 static inline int stringp_copy(string* dest, string* src) {
@@ -56,7 +58,7 @@ static inline int stringp_copy(string* dest, string* src) {
     dest->len = src->len;
     return 0;
 }
-static inline int stringp_hash(string* s) {
+static inline size_t stringp_hash(string* s) {
     return hotl_djb2_k33(s->s, s->len);
 }
 

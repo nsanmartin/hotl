@@ -14,17 +14,19 @@ without any warranty.*/
 #include <lip-string-size_t.h>
 #include <util.h>
 
-int entry_compare(const void* a, const void* b) {
+static int entry_compare(const void* a, const void* b) {
     const string* sa = a;
     const string* sb = b;
 
     size_t len = sa->len <= sb->len ? sa->len : sb->len;
     int r = memcmp(sa->s, sb->s, len);
     if (r) { return r; }
-    return sa->len - sb->len;
+    if ( sa->len == sb->len ) return 0;
+    if ( sa->len < sb->len ) return -1;
+    return 1;
 }
 
-int process_line(LipOf(string,size_t)* lip, char* line) {
+static int process_line(LipOf(string,size_t)* lip, char* line) {
     size_t zero = 0;
     line = skip_space(line);
 
@@ -33,7 +35,7 @@ int process_line(LipOf(string,size_t)* lip, char* line) {
         if (wend > line) {
             size_t* v = lipfn(string,size_t,get_or_set)(
                 lip,
-                &(string){.s=line, .len=wend-line},
+                &(string){.s=line, .len=(size_t)(wend-line)},
                 &zero
             );
             if (!v) { puts("Error aborting"); return -1; }
@@ -44,7 +46,7 @@ int process_line(LipOf(string,size_t)* lip, char* line) {
     return 0;
 }
 
-int fill_table(LipOf(string,size_t)* lip) {
+static int fill_table(LipOf(string,size_t)* lip) {
     char* line = 0x0;
     size_t n = 0;
     ssize_t nread = 0;
@@ -59,7 +61,7 @@ int fill_table(LipOf(string,size_t)* lip) {
 }
 
 
-int run(size_t initial_capacity, bool sort) {
+static int run(size_t initial_capacity, bool sort) {
     LipOf(string,size_t)* ht = &(LipOf(string,size_t)){0};
     int err = lipfn(string,size_t,init)(
         ht, (LipInitArgs){.sz=initial_capacity,.attempts=256}
@@ -97,8 +99,8 @@ int main(int argc, char* argv[]) {
         return 0;
     }
 
-    long CAPACITY = 200;
-    if (argc == 2) { CAPACITY = strtol(argv[1], 0, 0); } 
+    long unsigned CAPACITY = 200;
+    if (argc == 2) { CAPACITY = strtoul(argv[1], 0, 0); } 
     run(CAPACITY, false);
 }
 

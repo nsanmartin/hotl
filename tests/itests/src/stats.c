@@ -33,15 +33,15 @@ void stats_init(Stats st[static 1], size_t* xs, size_t n) {
     };
 
     for (size_t i = 0; i < st->n; ++i) {
-        st->sum += xs[i];
-        st->ss += xs[i] * xs[i];
+        st->sum += (double)xs[i];
+        st->ss += (double)xs[i] * (double)xs[i];
         st->min = st->min > xs[i] ? xs[i] : st->min;
         st->max = st->max < xs[i] ? xs[i] : st->max;
     }
 
     st->mean = (double)st->sum / (double)st->n;
     errno = 0; feclearexcept(FE_ALL_EXCEPT);
-    st->stdev = sqrt((st->ss / st->n) - st->mean*st->mean);
+    st->stdev = sqrt((st->ss / (double)st->n) - st->mean*st->mean);
     if (errno) {
         perror("error: sqrt failure");
         exit(-1);

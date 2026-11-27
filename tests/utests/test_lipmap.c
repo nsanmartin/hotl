@@ -34,7 +34,7 @@ along with hotl; see the file LICENSE or see
 #include <lipmap.h>             /* LipOf(cstr,int) */
 
 
-int test_0(void) {
+static int test_0(void) {
     int status = 1;
     LipOf(int,int)* x = &(LipOf(int,int)){0};
 
@@ -46,7 +46,7 @@ int test_0(void) {
 }
 
 
-int test_1(void) {
+static int test_1(void) {
     int status = 1;
     LipOf(int,int)* x = &(LipOf(int,int)){0};
     size_t initsz = 4;
@@ -71,7 +71,7 @@ int test_1(void) {
 }
 
 
-int test_2(void) {
+static int test_2(void) {
     int status = 1;
     LipOf(int,int)* x = &(LipOf(int,int)){0};
     size_t initsz = 1000;
@@ -95,7 +95,7 @@ int test_2(void) {
 }
 
 
-int test_3(void) {
+static int test_3(void) {
     int status = 1;
     LipOf(int,int)* x = &(LipOf(int,int)){0};
     size_t initsz = 10;
@@ -115,7 +115,7 @@ int test_3(void) {
 }
 
 
-int test_4(void) {
+static int test_4(void) {
     int status = 1;
     LipOf(int,int)* x = &(LipOf(int,int)){0};
     size_t initsz = 10;
@@ -151,7 +151,7 @@ int test_4(void) {
 }
 
 
-int test_5(void) {
+static int test_5(void) {
     int status = 1;
     LipOf(int,int)* x = &(LipOf(int,int)){0};
     size_t initsz = 10;
@@ -187,7 +187,7 @@ int test_5(void) {
 }
 
 
-int test_6(void) {
+static int test_6(void) {
     int status = 1;
     LipOf(cstr,int)* x = &(LipOf(cstr,int)){0};
     size_t initsz = 10;
@@ -231,7 +231,7 @@ clean:
 }
 
 
-int lip_int_int_insert_many(LipOf(int,int)* l, int* ks, int* vs, size_t n) {
+static int lip_int_int_insert_many(LipOf(int,int)* l, int* ks, int* vs, size_t n) {
     for (size_t i = 0; i < n; ++i) {
         int k = ks[i];
         int v = vs[i];
@@ -241,7 +241,7 @@ int lip_int_int_insert_many(LipOf(int,int)* l, int* ks, int* vs, size_t n) {
 }
 
 
-int lip_int_int_get_many(LipOf(int,int)* l, int* ks, int* vs, size_t n) {
+static int lip_int_int_get_many(LipOf(int,int)* l, int* ks, int* vs, size_t n) {
     for (size_t i = 0; i < n; ++i) {
         int k = ks[i];
         int v = vs[i];
@@ -251,7 +251,7 @@ int lip_int_int_get_many(LipOf(int,int)* l, int* ks, int* vs, size_t n) {
     return 0;
 }
 
-int test_7(void) {
+static int test_7(void) {
     int status = 1;
     LipOf(int,int)* x = &(LipOf(int,int)){0};
     size_t initsz = 4;
@@ -277,7 +277,7 @@ int test_7(void) {
 }
 
 
-int test_8(void) {
+static int test_8(void) {
     int status = 1;
     LipOf(int,int)* x = &(LipOf(int,int)){0};
     size_t initsz = 4;
@@ -303,7 +303,7 @@ int test_8(void) {
 }
 
 
-int test_9(void) /*Empty lip should not have zero key*/{
+static int test_9(void) /*Empty lip should not have zero key*/{
     LipOf(int,int)* x = &(LipOf(int,int)){0};
     int err = lipfn(int,int,init)(x, (LipInitArgs){.sz=4});
     utest_assert(!err, Fail);

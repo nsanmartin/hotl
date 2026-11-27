@@ -22,7 +22,7 @@ static void process_line(char* line, Slots* slots) {
     while (*line) {
         char* wend = next_space(line);
         if (wend > line) {
-            size_t h = hotl_djb2_k33(line, wend-line) % slots->n;
+            size_t h = hotl_djb2_k33(line, (size_t)(wend-line)) % slots->n;
             ++slots->s[h];
         }
         line = skip_space(wend);
@@ -42,9 +42,15 @@ static int fill_table(Slots* slots) {
     return 0;
 }
 
-static int size_t_cmp(const void* x, const void* y) { return *(size_t*)x - *(size_t*)y; }
+static int size_t_cmp(const void* x, const void* y) {
+    size_t* xp = (size_t*)x;
+    size_t* yp = (size_t*)y;
+    if (*xp == *yp) return 0;
+    if (*xp < *yp) return -1;
+    return 1;
+}
 
-static int run(const long nslots) {
+static int run(const unsigned long nslots) {
     Slots slots = {.s=malloc(sizeof(size_t)*nslots),.n=nslots};
     if (!slots.s) { return -1; }
     memset(slots.s, 0, slots.n * sizeof(slots.s));
@@ -69,7 +75,7 @@ static int run(const long nslots) {
     "cat /dev/urandom | tr -cd \"a-z \\n\" | head -c 1000000 | %s 10000\n"
 int main(int argc, char* argv[]) {
     if (argc == 2) {
-        const long nslots = strtol(argv[1], 0, 0);
+        const unsigned long nslots = strtoul(argv[1], 0, 0);
         run(nslots);
     } else  printf(COLLISIONS_HELP, argv[0], argv[0]);
 }

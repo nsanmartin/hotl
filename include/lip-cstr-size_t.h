@@ -32,11 +32,11 @@ typedef char* cstr;
 
 #define Hotl_LipMap_KT cstr
 #define Hotl_LipMap_VT size_t
-#define Hotl_LipMap_KTCmp cstrp_compare
-#define Hotl_LipMap_KTCpy cstrp_copy
-#define Hotl_LipMap_KTClean cstrp_clean
-#ifndef Hotl_LipMap_Hash
-#define Hotl_LipMap_Hash cstrp_hash
+#define Hotl_LipMap_KT_Cmp cstrp_compare
+#define Hotl_LipMap_KT_Cpy cstrp_copy
+#define Hotl_LipMap_KT_Clean cstrp_clean
+#ifndef Hotl_LipMap_K_Hash
+#define Hotl_LipMap_K_Hash cstrp_hash
 #endif
 
 
@@ -50,7 +50,7 @@ static inline int cstrp_compare(cstr* s1, cstr* s2) {
 static inline int cstrp_copy(char** dest, char** src) {
     return (*dest = strdup(*src)) == NULL;
 }
-static inline int cstrp_hash(char** s) {
+static inline size_t cstrp_hash(char** s) {
     return hotl_djb2_k33(*s, (size_t)strlen(*s));
 }
 
