@@ -119,7 +119,10 @@ arlfn(Hotl_Arl_T, append)(ArlOf(Hotl_Arl_T)* a, const Hotl_Arl_T* ptr) {
 }
 
 
-static inline Hotl_Arl_T* arlfn(Hotl_Arl_T, begin)(ArlOf(Hotl_Arl_T)*a) { return a ? a->items : NULL; }
+static inline Hotl_Arl_T* arlfn(Hotl_Arl_T, begin)(ArlOf(Hotl_Arl_T)*a) {
+    if (!a) abort();
+    return a->items;
+}
 
 static inline Hotl_Arl_T*
 arlfn(Hotl_Arl_T, end)(ArlOf(Hotl_Arl_T)*a) { 
