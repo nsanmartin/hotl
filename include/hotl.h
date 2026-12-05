@@ -87,10 +87,10 @@ hotl_copy_bytes(void* dest, const void* src, size_t n) {
 
 static inline size_t
 hotl_djb2_k33_with_seed(char* s, size_t n, size_t seed) {
-    unsigned long hash = seed; //5381;
+    size_t hash = seed; //5381;
 
     for (const char* end = s + n; s < end; ++s) {
-        hash = ((hash << 5) + hash) + *s; /* hash * 33 + c */
+        hash = ((hash << 5) + hash) + (size_t) *s; /* hash * 33 + c */
     }
 
     return hash;

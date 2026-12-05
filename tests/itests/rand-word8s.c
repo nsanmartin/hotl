@@ -15,8 +15,8 @@ int main(int argc, char* argv[]) {
         const unsigned long SEED = strtoul(argv[2], 0, 0);
         srand((unsigned)SEED);
 
-/* #define WSZ 1 + 2 * sizeof(int) */
-#define WSZ 5
+#define WSZ 1 + 2 * sizeof(int)
+/* #define WSZ 5 */
         char w[WSZ];
         for (unsigned long i = 0; i < N; ++i) {
             size_t l = fill_2_int_or_less_word_rand(w, WSZ - 1);

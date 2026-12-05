@@ -131,18 +131,18 @@ static int test_4(void) {
     int err = lipfn(char,init)(x, (LipInitArgs){.sz=initsz});
     utest_assert(!err, clean);
 
-    for (char c = 0; c < 200; ++c) {
+    for (char c = 0; c < 100; ++c) {
         err = lipfn(char,insert)(x, &c);
         utest_assert(!err, clean);
     }
 
-    for (char c = 0; c < 250; ++c) {
+    for (char c = 0; c < 120; ++c) {
         char* elem = lipfn(char,find)(x, &c);
-        if (c < 200) utest_assert(elem, clean);
+        if (c < 100) utest_assert(elem, clean);
         else  utest_assert(!elem, clean);
     }
 
-    utest_assert(x->inserts == 200, clean);
+    utest_assert(x->inserts == 100, clean);
     //clean and return
     clean_and_ret(status, clean, lipfn(char,clean)(x));
 }

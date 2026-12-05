@@ -7,6 +7,9 @@
 
 .PHONY: utests itests
 
+HOTL_TESTS_BUILD=build
+
+
 utests: | $(HOTL_TESTS_BUILD)
 	$(MAKE) -C utests
 
