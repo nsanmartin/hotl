@@ -59,6 +59,7 @@ static inline Hotl_Buf_T*
 buffn(Hotl_Buf_T, calloc)(BufOf(Hotl_Buf_T)* a, size_t len) {
     if (!len || !a || a->items) { return NULL; }
     a->items    = calloc(len, sizeof(Hotl_Buf_T)); 
+    if (!a->items) return NULL;
     a->len      = len;
     a->capacity = len;
     return a->items ? a->items : NULL;
@@ -98,7 +99,7 @@ buffn(Hotl_Buf_T, prepend)(BufOf(Hotl_Buf_T)* b, Hotl_Buf_T* data, size_t len) {
     if (!rest) { return NULL; }
     if (b->len)
         memmove((void*)(b->items + len), b->items, b->len * sizeof(Hotl_Buf_T));
-    memcpy((void*)b->items, data, len * sizeof(Hotl_Buf_T));
+    memmove((void*)b->items, data, len * sizeof(Hotl_Buf_T));
     b->len += len;
     return rest;
 }
@@ -126,7 +127,7 @@ static inline Hotl_Buf_T* buffn(Hotl_Buf_T, begin)(BufOf(Hotl_Buf_T)*a) {
 
 static inline Hotl_Buf_T*
 buffn(Hotl_Buf_T, end)(BufOf(Hotl_Buf_T)*a) {
-    if (!a || !a->items) abort();
+    if (!a) abort();
     return  a->items + a->len;
 }
 
