@@ -42,7 +42,7 @@ typedef char* cstr;
 
 static inline int cstrp_compare(cstr* s1, cstr* s2) {
     if (*s1 == *s2) { return 0; }
-    int null = (-(*s1 == 0) | (*s2 == 0));
+    int null = (-(*s1 == NULL) | (*s2 == NULL));
     if (null) return null;
     return strcmp(*s1, *s2);
 }

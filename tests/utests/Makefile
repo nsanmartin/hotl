@@ -40,7 +40,7 @@ SANITIZE_FLAGS:= -fsanitize=leak -fsanitize=address -fsanitize=undefined \
 BUILD=../build
 OBJDIR=$(BUILD)
 SRCDIR=src
-INCLUDE=../../include
+INCLUDE=-I../../include -I../
 HEADERS=$(wildcard $(INCLUDE)/*.h)
 SRCS=$(wildcard $(SRCDIR)/*.c)
 OBJ=$(SRCS:src/%.c=$(OBJDIR)/%.o)
@@ -53,27 +53,27 @@ test_all: test_lipmap test_arl test_buf test_lipset
 
 
 test_buf: test_buf.c
-	$(CC) -E $(CFLAGS) -I$(INCLUDE) -I. -o $(BUILD)/$@-E.c $<
-	$(CC) $(CFLAGS) $(SANITIZE_FLAGS) -I$(INCLUDE) -I. -o $(BUILD)/$@ $^
+	$(CC) -E $(CFLAGS) $(INCLUDE) -I. -o $(BUILD)/$@-E.c $<
+	$(CC) $(CFLAGS) $(SANITIZE_FLAGS) $(INCLUDE) -I. -o $(BUILD)/$@ $^
 
 
 test_lipmap: test_lipmap.c
-	$(CC) -E $(CFLAGS) -I$(INCLUDE) -I. -o $(BUILD)/$@-E.c $<
-	$(CC) $(CFLAGS) $(SANITIZE_FLAGS) -I$(INCLUDE) -I. -o $(BUILD)/$@ $^
+	$(CC) -E $(CFLAGS) $(INCLUDE) -I. -o $(BUILD)/$@-E.c $<
+	$(CC) $(CFLAGS) $(SANITIZE_FLAGS) $(INCLUDE) -I. -o $(BUILD)/$@ $^
 
 
 test_lipset: test_lipset.c
-	$(CC) -E $(CFLAGS) -I$(INCLUDE) -I. -o $(BUILD)/$@-E.c $<
-	$(CC) $(CFLAGS) $(SANITIZE_FLAGS) -I$(INCLUDE) -I. -o $(BUILD)/$@ $^
+	$(CC) -E $(CFLAGS) $(INCLUDE) -I. -o $(BUILD)/$@-E.c $<
+	$(CC) $(CFLAGS) $(SANITIZE_FLAGS) $(INCLUDE) -I. -o $(BUILD)/$@ $^
 
 
 test_arl: test_arl.c
-	$(CC) -E $(CFLAGS) -I$(INCLUDE) -I. -o $(BUILD)/$@-E.c $<
-	$(CC) $(CFLAGS) $(SANITIZE_FLAGS) -I$(INCLUDE) -I. -o $(BUILD)/$@ $^
+	$(CC) -E $(CFLAGS) $(INCLUDE) -I. -o $(BUILD)/$@-E.c $<
+	$(CC) $(CFLAGS) $(SANITIZE_FLAGS) $(INCLUDE) -I. -o $(BUILD)/$@ $^
 
 $(OBJDIR)/%.o: $(SRCDIR)/%.c $(HEADERS)
 	$(CC) $(CFLAGS) $(SANITIZE_FLAGS) \
-		-I$(INCLUDE)    \
+		$(INCLUDE)    \
 		-c -o $@     	\
 		$< 
 

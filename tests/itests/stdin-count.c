@@ -11,7 +11,7 @@ without any warranty.*/
 #include <string.h>
 #include <ctype.h>
 
-#include <lip-string-size_t.h>
+#include <lipmap-string-size_t.h>
 #include <util.h>
 
 static int entry_compare(const void* a, const void* b) {

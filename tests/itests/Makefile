@@ -40,7 +40,7 @@ SANITIZE_FLAGS:= -fsanitize=leak -fsanitize=address -fsanitize=undefined \
 CXXFLAGS:=-g  -Wall -Wextra -Werror -pedantic 
 
 BUILD:=../build
-INCLUDE:=.
+INCLUDE:=-I./ -I../
 
 HOTL_OBJDIR=$(BUILD)
 HOTL_SRCDIR=./src
@@ -59,20 +59,20 @@ all: \
 
 
 collisions: $(HOTL_OBJ)
-	$(CC) $(CFLAGS) $(SANITIZE_FLAGS) -I$(INCLUDE) -I$(HOTL_INCLUDE) \
+	$(CC) $(CFLAGS) $(SANITIZE_FLAGS) $(INCLUDE) -I$(HOTL_INCLUDE) \
 		-o $(BUILD)/$@ $@.c $^ -lm
 
 count-words8: $(HOTL_OBJ)
-	$(CC) $(CFLAGS) $(SANITIZE_FLAGS) -I$(INCLUDE) -I$(HOTL_INCLUDE) \
+	$(CC) $(CFLAGS) $(SANITIZE_FLAGS) $(INCLUDE) -I$(HOTL_INCLUDE) \
 		-o $(BUILD)/$@ $@.c $^ -lm
 
 rand-word8s: 
-	$(CC) $(CFLAGS) $(SANITIZE_FLAGS) -I$(INCLUDE) -o $(BUILD)/$@ $@.c 
+	$(CC) $(CFLAGS) $(SANITIZE_FLAGS) $(INCLUDE) -o $(BUILD)/$@ $@.c 
 
 stdin-count-cppmap: 
 	$(CXX) $(CXXFLAGS) -o $(BUILD)/$@ $@.c $^
 
 stdin-count: $(HOTL_OBJ)
-	$(CC) $(CFLAGS) $(SANITIZE_FLAGS) -I$(INCLUDE) -I$(HOTL_INCLUDE) \
+	$(CC) $(CFLAGS) $(SANITIZE_FLAGS) $(INCLUDE) -I$(HOTL_INCLUDE) \
 		-o $(BUILD)/$@ $@.c $^ -lm
 

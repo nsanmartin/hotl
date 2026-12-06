@@ -11,7 +11,7 @@ without any warranty.*/
 #include <string.h>
 #include <ctype.h>
 
-#include <lip-cstr-size_t.h>
+#include <lipmap-cstr-size_t.h>
 
 #include <rand-word.h>
 #include <stats.h>

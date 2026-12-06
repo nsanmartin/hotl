@@ -23,7 +23,7 @@ along with hotl; see the file LICENSE or see
 #define Hotl_LipMap_VT int
 #include <lipmap.h>             /* LipOf(int,int) */
 
-#include <lip-cstr-size_t.h> /* LipOf(cstr,size_t) */
+#include <lipmap-cstr-size_t.h> /* LipOf(cstr,size_t) */
 
 #define Hotl_LipMap_KT cstr
 #define Hotl_LipMap_VT int

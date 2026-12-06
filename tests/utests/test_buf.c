@@ -26,7 +26,8 @@ along with hotl; see the file LICENSE or see
 #include <buf.h>
 
 /* calloc */
-static int test_0(void) {
+static int
+test_0(void) {
     int status = 1;
     BufOf(int)* x = &(BufOf(int)){0};
     size_t initsz = 4;
@@ -44,7 +45,8 @@ static int test_0(void) {
 }
 
 /* append */
-static int test_1(void) {
+static int
+test_1(void) {
     int status = 1;
     BufOf(int)* x = &(BufOf(int)){0};
 
@@ -83,7 +85,8 @@ static int test_1(void) {
 }
 
 /* reset */
-static int test_2(void) {
+static int
+test_2(void) {
     int status = 1;
     BufOf(int)* x = &(BufOf(int)){0};
 
@@ -127,7 +130,8 @@ static int test_3_check(BufOf(int)*x, int* a, size_t n) {
     return 0;
 }
 
-static int test_3(void) {
+static int
+test_3(void) {
     int status = 1;
     BufOf(int)* x = &(BufOf(int)){0};
 
@@ -154,7 +158,8 @@ static int test_3(void) {
     clean_and_ret(status, clean, buffn(int, clean)(x));
 }
 
-static int test_4(void) {
+static int
+test_4(void) {
     int status = 1;
     BufOf(int)* x = &(BufOf(int)){0};
 
@@ -192,7 +197,8 @@ static int test_4(void) {
     clean_and_ret(status, clean, buffn(int, clean)(x));
 }
 
-static int test_5(void) {
+static int
+test_5(void) {
     int* elem;
     int status = 1;
     BufOf(int)* x = &(BufOf(int)){0};
@@ -231,7 +237,8 @@ static int test_5(void) {
     clean_and_ret(status, clean, buffn(int, clean)(x));
 }
 
-static int test_6(void) {
+static int
+test_6(void) {
     int status = 1;
     BufOf(char)* x = &(BufOf(char)){0};
 

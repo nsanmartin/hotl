@@ -57,7 +57,7 @@ typedef struct BufOf(Hotl_Buf_T) {
 
 static inline Hotl_Buf_T*
 buffn(Hotl_Buf_T, calloc)(BufOf(Hotl_Buf_T)* a, size_t len) {
-    if (!len || a->items) { return NULL; }
+    if (!len || !a || a->items) { return NULL; }
     a->items    = calloc(len, sizeof(Hotl_Buf_T)); 
     a->len      = len;
     a->capacity = len;
@@ -66,7 +66,7 @@ buffn(Hotl_Buf_T, calloc)(BufOf(Hotl_Buf_T)* a, size_t len) {
 
 static inline Hotl_Buf_T*
 buffn(Hotl_Buf_T, __ensure_extra_capacity)(BufOf(Hotl_Buf_T)* b, size_t len) {
-    if (b->len + len < b->len) { /* overflow */ return NULL; }
+    if (!b || b->len + len < b->len) { /* overflow */ return NULL; }
     size_t rest_offset = b->len;
     if (b->len + len > b->capacity) {
         const size_t new_capacity  = b->len + len;
@@ -83,7 +83,7 @@ buffn(Hotl_Buf_T, __ensure_extra_capacity)(BufOf(Hotl_Buf_T)* b, size_t len) {
 
 static inline Hotl_Buf_T*
 buffn(Hotl_Buf_T, append)(BufOf(Hotl_Buf_T)* b, Hotl_Buf_T* data, size_t len) {
-    if (!data || !len) { return NULL; }
+    if (!b || !data || !len) { return NULL; }
     Hotl_Buf_T* rest = buffn(Hotl_Buf_T, __ensure_extra_capacity)(b, len);
     if (!rest) { return NULL; }
     memcpy((void*)rest, data, len * sizeof(Hotl_Buf_T));
@@ -93,7 +93,7 @@ buffn(Hotl_Buf_T, append)(BufOf(Hotl_Buf_T)* b, Hotl_Buf_T* data, size_t len) {
 
 static inline Hotl_Buf_T*
 buffn(Hotl_Buf_T, prepend)(BufOf(Hotl_Buf_T)* b, Hotl_Buf_T* data, size_t len) {
-    if (!data || !len) { return NULL; }
+    if (!b || !data || !len) { return NULL; }
     Hotl_Buf_T* rest = buffn(Hotl_Buf_T, __ensure_extra_capacity)(b, len);
     if (!rest) { return NULL; }
     if (b->len)
@@ -105,7 +105,8 @@ buffn(Hotl_Buf_T, prepend)(BufOf(Hotl_Buf_T)* b, Hotl_Buf_T* data, size_t len) {
 
 static inline Hotl_Buf_T*
 buffn(Hotl_Buf_T, at)(BufOf(Hotl_Buf_T)* a, size_t ix) {
-    return ix < a->len ? &a->items[ix] : NULL;
+    if (!a || ix >= a->len) return NULL;
+    return &a->items[ix];
 }
 
 #ifndef Hotl_Buf_T_Cmp
@@ -118,14 +119,21 @@ buffn(Hotl_Buf_T, at)(BufOf(Hotl_Buf_T)* a, size_t ix) {
 #endif // Hotl_Buf_T_Cpy
 
 
-static inline Hotl_Buf_T* buffn(Hotl_Buf_T, begin)(BufOf(Hotl_Buf_T)*a) { return a->items; }
+static inline Hotl_Buf_T* buffn(Hotl_Buf_T, begin)(BufOf(Hotl_Buf_T)*a) {
+    if (!a) abort();
+    return a->items;
+}
 
 static inline Hotl_Buf_T*
-buffn(Hotl_Buf_T, end)(BufOf(Hotl_Buf_T)*a) { return a->items ? a->items + a->len : a->items; }
+buffn(Hotl_Buf_T, end)(BufOf(Hotl_Buf_T)*a) {
+    if (!a || !a->items) abort();
+    return  a->items + a->len;
+}
 
 #ifdef Hotl_Buf_T_Cmp
 static inline Hotl_Buf_T*
 buffn(Hotl_Buf_T, find) (BufOf(Hotl_Buf_T)* a, Hotl_Buf_T* x) {
+    if (!a) return NULL;
     for (size_t i = 0; i < a->len; ++i) {
         Hotl_Buf_T* addr = &a->items[i];
         if (Hotl_Buf_T_Cmp(addr, x) == 0) { return addr; }
@@ -137,6 +145,7 @@ buffn(Hotl_Buf_T, find) (BufOf(Hotl_Buf_T)* a, Hotl_Buf_T* x) {
 
 static inline void
 buffn(Hotl_Buf_T, reset)(BufOf(Hotl_Buf_T)*a) {
+    if (!a) abort();
 #ifdef Hotl_Buf_T_Clean
     for (Hotl_Buf_T* it = buffn(Hotl_Buf_T, begin)(a); it != buffn(Hotl_Buf_T,end)(a); ++it) {
         Hotl_Buf_T_Clean(it);
