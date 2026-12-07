@@ -67,14 +67,18 @@ buffn(Hotl_Buf_T, calloc)(BufOf(Hotl_Buf_T)* a, size_t len) {
 
 static inline Hotl_Buf_T*
 buffn(Hotl_Buf_T, __ensure_extra_capacity)(BufOf(Hotl_Buf_T)* b, size_t len) {
-    if (!b || b->len + len < b->len) { /* overflow */ return NULL; }
-    size_t rest_offset = b->len;
-    if (b->len + len > b->capacity) {
-        const size_t new_capacity  = b->len + len;
-        Hotl_Buf_T* reallocated    = realloc((void*)b->items, new_capacity * sizeof(Hotl_Buf_T));
+    if (!b || !len) { return NULL; }
+    if (hotl_size_t_add_overflow(b->len, len)) { return NULL; }
+
+    const size_t added_len   = b->len + len;
+    const size_t rest_offset = b->len;
+
+    if (added_len > b->capacity) {
+        if (hotl_size_t_mul_overflow(added_len, sizeof(Hotl_Buf_T))) { return NULL; }
+        Hotl_Buf_T* reallocated = realloc((void*)b->items, added_len * sizeof(Hotl_Buf_T));
         if (!reallocated) { /* realloc error */ return NULL; }
 
-        b->capacity = new_capacity;
+        b->capacity = added_len;
         b->items    = reallocated;
     }
 
@@ -85,24 +89,35 @@ buffn(Hotl_Buf_T, __ensure_extra_capacity)(BufOf(Hotl_Buf_T)* b, size_t len) {
 static inline Hotl_Buf_T*
 buffn(Hotl_Buf_T, append)(BufOf(Hotl_Buf_T)* b, Hotl_Buf_T* data, size_t len) {
     if (!b || !data || !len) { return NULL; }
-    Hotl_Buf_T* rest = buffn(Hotl_Buf_T, __ensure_extra_capacity)(b, len);
-    if (!rest) { return NULL; }
-    memcpy((void*)rest, data, len * sizeof(Hotl_Buf_T));
-    b->len += len;
-    return rest;
+    if (hotl_size_t_add_overflow(b->len, len)) { return NULL; }
+    const size_t total_len   = b->len + len;
+    const size_t rest_offset = b->len;
+
+    if (total_len > b->capacity) {
+        if (hotl_size_t_mul_overflow(total_len, sizeof(Hotl_Buf_T))) return NULL;
+        const size_t total_len_x_size = total_len * sizeof(Hotl_Buf_T);
+
+        Hotl_Buf_T* new_buf = malloc(total_len_x_size);
+        if (!new_buf) { /* malloc error */ return NULL; }
+
+        if (b->len)
+            memcpy((void*)new_buf, b->items, b->len * sizeof(Hotl_Buf_T));
+        /* len * size will not overflow since len <= total_len */
+        memcpy((void*)(new_buf + b->len), data, len * sizeof(Hotl_Buf_T));
+        free(b->items);
+        b->len      += len;
+        b->capacity  = total_len;
+        b->items     = new_buf;
+    } else {
+
+        if (hotl_size_t_mul_overflow(len, sizeof(Hotl_Buf_T))) return NULL;
+        const size_t data_len_x_size = len * sizeof(Hotl_Buf_T);
+        memmove((void*)(b->items + b->len), data, data_len_x_size);
+        b->len += len;
+    }
+    return b->items + rest_offset;
 }
 
-static inline Hotl_Buf_T*
-buffn(Hotl_Buf_T, prepend)(BufOf(Hotl_Buf_T)* b, Hotl_Buf_T* data, size_t len) {
-    if (!b || !data || !len) { return NULL; }
-    Hotl_Buf_T* rest = buffn(Hotl_Buf_T, __ensure_extra_capacity)(b, len);
-    if (!rest) { return NULL; }
-    if (b->len)
-        memmove((void*)(b->items + len), b->items, b->len * sizeof(Hotl_Buf_T));
-    memmove((void*)b->items, data, len * sizeof(Hotl_Buf_T));
-    b->len += len;
-    return rest;
-}
 
 static inline Hotl_Buf_T*
 buffn(Hotl_Buf_T, at)(BufOf(Hotl_Buf_T)* a, size_t ix) {
@@ -128,13 +143,13 @@ static inline Hotl_Buf_T* buffn(Hotl_Buf_T, begin)(BufOf(Hotl_Buf_T)*a) {
 static inline Hotl_Buf_T*
 buffn(Hotl_Buf_T, end)(BufOf(Hotl_Buf_T)*a) {
     if (!a) abort();
-    return  a->items + a->len;
+    return  a->len ? a->items + a->len : a->items;
 }
 
 #ifdef Hotl_Buf_T_Cmp
 static inline Hotl_Buf_T*
 buffn(Hotl_Buf_T, find) (BufOf(Hotl_Buf_T)* a, Hotl_Buf_T* x) {
-    if (!a) return NULL;
+    if (!a || !x) return NULL;
     for (size_t i = 0; i < a->len; ++i) {
         Hotl_Buf_T* addr = &a->items[i];
         if (Hotl_Buf_T_Cmp(addr, x) == 0) { return addr; }

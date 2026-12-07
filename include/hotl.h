@@ -23,6 +23,7 @@ along with hotl; see the file LICENSE or see
 
 #include <stdbool.h>
 #include <stdlib.h>
+#include <stdint.h>
 #include <string.h>
 
 #define HOTL_VERSION "0.1.8"
@@ -74,6 +75,9 @@ typedef struct { size_t sz; size_t attempts; } LipInitArgs;
 
 #define PairOf(T1, T2) HOTL_CAT_IND(HOTL_CAT_IND(pair, T1), T2)
 #define pairfn(T1, T2, Name) HOTL_CAT_IND(PairOf(T1, T2), Name)
+
+#define hotl_size_t_add_overflow(A, B) ((A) > SIZE_MAX - (B))
+#define hotl_size_t_mul_overflow(A, B) ((A) != 0 && (B) > SIZE_MAX / (A))
 
 static inline int
 hotl_compare_bytes(const void* s1, const void* s2, size_t n) {
