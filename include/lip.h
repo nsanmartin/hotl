@@ -56,12 +56,16 @@ along with hotl; see the file LICENSE or see
 
 
 static inline void
-Fun(clean_entry)(EntryT* e) {
+Fun(clean_entry_key)(EntryT* e) {
 #ifdef LipKTClean
     LipKTClean(&e->k);
-#else
-    memset(&e->k,0,sizeof e->k);
 #endif //LipKTClean
+    memset(&e->k,0,sizeof e->k);
+}
+
+static inline void
+Fun(clean_entry)(EntryT* e) {
+    Fun(clean_entry_key)(e);
 #ifdef LipVTClean
     LipVTClean(&e->v);
 #endif //LipVTClean
@@ -73,8 +77,8 @@ Fun(clean_entry)(EntryT* e) {
 #endif
 #include <buf.h>
 
-#define lipsz(L) (L)->table.len
-#define liptab(L) &(L)->table
+#define lipsz(L) ((L)->table.len)
+#define liptab(L) (&(L)->table)
 
 
 
@@ -141,9 +145,10 @@ Fun(__dup)(LipType* l) {
     if (nX2 < n) return -1;                                 /* size_t overflow */
 
     const size_t inserts = l->inserts;
-    bool has_zero     = l->zero;
-    EntryT zero_entry = (EntryT){0};
-    if (has_zero) {
+    EntryT* old_zero     = l->zero;
+    EntryT zero_entry    = (EntryT){0};
+
+    if (old_zero != NULL) {
         EntryT* ent = Fun(__get_entry)(l, &(LipKT){0});
         if (!ent) return -1;                                /* ERROR: expecing zero */
         zero_entry = *ent;
@@ -152,16 +157,19 @@ Fun(__dup)(LipType* l) {
     BufOf(EntryT) t0 = *liptab(l);
     *(liptab(l))     = (BufOf(EntryT)){0};
     size_t attempts  = nX2 < LipMaximumAttempts ? nX2 : LipMaximumAttempts;
-    Fun(init)(l,(LipInitArgs){.sz=nX2,.attempts=attempts});
+    if (Fun(init)(l,(LipInitArgs){.sz=nX2,.attempts=attempts}))
+        goto Fail;
+
     l->inserts = inserts;
 
-    if (has_zero) {
+    if (old_zero != NULL) {
         bool found;
         l->zero = Fun(__insert)(l, &(LipKT){0}, &found);
-        if (!l->zero) return -1;                            /* __insert ERROR */
-        --l->inserts;
-        *l->zero = zero_entry;
-        zero_entry = (EntryT){0};
+        if (!l->zero)
+            goto Fail;                                      /* __insert ERROR */
+        l->inserts -= 1;
+        *l->zero    = zero_entry;
+        zero_entry  = (EntryT){0};
     }
 
     EntryT* it  = buffn(EntryT,begin)(&t0);
@@ -170,7 +178,8 @@ Fun(__dup)(LipType* l) {
         if (!Fun(is_zero)(&it->k)) {
             bool found;
             EntryT* e = Fun(__find)(l,&it->k,&found);
-            if (!e || found) return -1;                     /* __find ERROR or duplicated entry ERROR */
+            if (!e || found)
+                goto Fail;                                  /* __find ERROR or duplicated entry ERROR */
             memmove(e, it, sizeof(EntryT));
         }
     }
@@ -178,6 +187,11 @@ Fun(__dup)(LipType* l) {
     /* We 'move' the pointers/bytes, so no cleanup. */
     free((void*)t0.items);
     return 0;                                               /* Ok */
+Fail:
+    if (old_zero != NULL) l->zero = old_zero;
+    free(liptab(l)->items);
+    *(liptab(l))     = t0;
+    return -1;
 }
 
 /* inserts key and return the entry. On error return NULL */
@@ -199,8 +213,8 @@ Fun(__insert)(LipType* l, LipKT* k, bool found[1]) {
     }
 
     if (!*found) {
-        ++l->inserts;
         if (LipKTCpy(&e->k, k)) return NULL;              /* LipKTCpy ERROR */
+        ++l->inserts;
     }
     return e;                                          /* Ok */
 } 
@@ -231,13 +245,14 @@ Fun(del)(LipType* l, LipKT* k) {
         bool found = false;
         e          = Fun(__find)(l, k, &found);
         if (!e || !found || !l->table.len)
-            return -1;                      /* CLIENT ERROR: not found */
+            return -1;                            /* CLIENT ERROR: not found */
     }
 
     hole        = (size_t)(e - l->table.items);
     l->inserts -= 1;
     Fun(clean_entry)(e);
 
+    if (l->table.len <= 1) return 0;
     size_t scan = (hole + 1) % l->table.len;
     while (scan != hole) {
         EntryT* cur = &l->table.items[scan];
@@ -251,14 +266,13 @@ Fun(del)(LipType* l, LipKT* k) {
             }
             memmove(&l->table.items[hole], cur, sizeof(EntryT));
             memset(cur,0,sizeof *cur);
-            // if (LipKTCpy(&cur->k, &(LipKT){0}) != 0) { return -1; }
             hole = scan;
         }
 
         scan = (scan + 1) % l->table.len;
     }
 
-    return 0;                           /* Ok */
+    return 0;                                     /* Ok */
 }
 
 
@@ -272,13 +286,13 @@ Fun(clean)(LipType*l) {
 static inline EntryT*
 Fun(entry_next)(LipType* l, EntryT* it) {
     EntryT* end = buffn(EntryT,end)(liptab(l));
-    if (it >= end) return end;
-    for (++it; it < end; ++it) {
-        if (it == end) return end;
-        else if (it == l->zero) return it;
+    if (it == end) return it;
+    for (++it; it != end; ++it) {
+        if (it == l->zero) return it;
         else if (!Fun(is_zero)(&it->k)) return it;
     }
-    return it;
+    if (it == end) return it;
+    return NULL; /* bad it parameter */
 }
 
 

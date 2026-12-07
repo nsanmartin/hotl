@@ -1,5 +1,4 @@
 /* Copyright (C) 2026 Nicolas San Martin
-
 This file is part of hotl.
 
 hotl is free software; you can redistribute it and/or modify it under
@@ -144,7 +143,17 @@ Fun(set)(LipType* l, LipKT* k, LipVT* v) {
     bool found;
     EntryT* ent = Fun(__insert)(l, k, &found);
     if (!ent) return -1;                        /* __insert ERROR */
-    if (LipVTCpy(&ent->v, v)) return -1;        /* LipVTCpy ERROR */
+    if (found) {
+#ifdef LipVTClean
+        LipVTClean(&ent->v);
+#else
+        memset(&ent->v,0, sizeof ent->v);
+#endif //LipVTClean
+    }
+    if (LipVTCpy(&ent->v, v)) {
+        if (!found) --l->inserts;
+        return -1;                              /* LipVTCpy ERROR */
+    }
     return 0;                                   /* Ok */
 }
 
