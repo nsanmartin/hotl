@@ -355,7 +355,9 @@ static int test_arl_init_reserve_overflow(void) {
     /* arl must still be usable afterwards */
     int v = 7;
     utest_assert(arlfn(int, append)(&a, &v) != NULL, clean);
-    utest_assert(*arlfn(int, at)(&a, 0) == 7,        clean);
+    int* intptr = arlfn(int, at)(&a, 0);
+    utest_assert(intptr,       clean);
+    utest_assert(*intptr == 7, clean);
 
     clean_and_ret(status, clean, arlfn(int, clean)(&a));
 }
@@ -429,7 +431,9 @@ static int test_arl_reset_int(void) {
 
     int v = 99;
     utest_assert(arlfn(int, append)(&a, &v), clean);
-    utest_assert(*arlfn(int, at)(&a, 0) == 99, clean);
+    int* int_ptr = arlfn(int, at)(&a, 0);
+    utest_assert(int_ptr, clean);
+    utest_assert(*int_ptr == 99, clean);
     utest_assert(a.len == 1,                   clean);
 
     clean_and_ret(status, clean, arlfn(int, clean)(&a));
@@ -451,7 +455,9 @@ static int test_arl_reset_clean(void) {
 
     s = "d";
     utest_assert(arlfn(cstr, append)(&a, &s), clean);
-    utest_assert(strcmp(*arlfn(cstr, at)(&a, 0), "d") == 0, clean);
+    cstr* cstr_ptr = arlfn(cstr, at)(&a, 0);
+    utest_assert(cstr_ptr, clean);
+    utest_assert(strcmp(*cstr_ptr, "d") == 0, clean);
 
     clean_and_ret(status, clean, arlfn(cstr, clean)(&a));
 }
@@ -574,28 +580,55 @@ static int test_arl_append_null(void) {
     clean_and_ret(status, clean, arlfn(int, clean)(&a));
 }
 
+
 static int test_arl_append_alias_realloc(void) {
     int status = 1;
-    ArlOf(int) a = {0};
-    const int N = 1024;                       /* exactly a power of two */
+    ArlOf(cstr) a = {0};
 
-    for (int i = 0; i < N; ++i)
-        utest_assert(arlfn(int, append)(&a, &i), clean);
-    utest_assert(a.len == (size_t)N, clean);
-    utest_assert(a.capacity == (size_t)N, clean);   /* next append reallocs */
+    /* Pin the capacity explicitly instead of relying on the growth policy. */
+    const size_t cap = 8;
+    utest_assert(arlfn(cstr, init_reserve)(&a, cap) == 0, clean);
+    utest_assert(a.capacity == cap, clean);
+    utest_assert(a.len      == 0,   clean);
 
-    int* self = arlfn(int, at)(&a, 0);
+    /* Fill exactly to capacity so the next append must realloc. */
+    static const char* seed[] = {
+        "alpha", "beta", "gamma", "delta",
+        "epsilon", "zeta", "eta", "theta",
+    };
+    for (size_t i = 0; i < cap; ++i) {
+        cstr s = (char*)seed[i];
+        utest_assert(arlfn(cstr, append)(&a, &s) != NULL, clean);
+    }
+    utest_assert(a.len      == cap, clean);
+    utest_assert(a.capacity == cap, clean);   /* next append reallocs */
+
+    /* Grab a source pointer that lives *inside* the current buffer. */
+    cstr* self = arlfn(cstr, at)(&a, 0);
     utest_assert(self != NULL, clean);
-    int expected = *self;
+    utest_assert(strcmp(*self, seed[0]) == 0, clean);
 
-    int* res = arlfn(int, append)(&a, self);        /* source inside the buffer */
+    /* Append using the aliased pointer as source: this forces a realloc and
+       exercises the fact that T_Cpy (strdup here) must run while the old
+       buffer is still alive.  A naive implementation that frees the old
+       buffer before copying the appended element would read freed memory
+       here (undefined behaviour, detected by sanitizers). */
+    cstr* res = arlfn(cstr, append)(&a, self);
     utest_assert(res != NULL, clean);
-    utest_assert(a.len == (size_t)N + 1, clean);
-    utest_assert(a.capacity == 2 * (size_t)N, clean);
-    utest_assert(*res == expected,        clean);   /* copied before free */
-    utest_assert(*arlfn(int, at)(&a, 0) == expected, clean);
+    utest_assert(a.len      == cap + 1, clean);
+    utest_assert(a.capacity == 2 * cap, clean);   /* doubling on realloc */
 
-    clean_and_ret(status, clean, arlfn(int, clean)(&a));
+    /* The appended element must be a *deep* copy of the original value. */
+    utest_assert(*res != NULL, clean);
+    utest_assert(strcmp(*res, seed[0]) == 0, clean);
+
+    /* The original slot must be intact and point to a distinct allocation. */
+    cstr* first = arlfn(cstr, at)(&a, 0);
+    utest_assert(first != NULL, clean);
+    utest_assert(strcmp(*first, seed[0]) == 0, clean);
+    utest_assert(*first != *res, clean);
+
+    clean_and_ret(status, clean, arlfn(cstr, clean)(&a));
 }
 
 static int test_arl_append_copy_fail_no_realloc(void) {
@@ -707,7 +740,9 @@ static int test_arl_pop_clean(void) {
     /* container reusable */
     s = "world";
     utest_assert(arlfn(cstr, append)(&a, &s), clean);
-    utest_assert(strcmp(*arlfn(cstr, at)(&a, 0), "world") == 0, clean);
+    cstr* cstr_ptr = arlfn(cstr, at)(&a, 0);
+    utest_assert(cstr_ptr, clean);
+    utest_assert(strcmp(*cstr_ptr, "world") == 0, clean);
 
     clean_and_ret(status, clean, arlfn(cstr, clean)(&a));
 }

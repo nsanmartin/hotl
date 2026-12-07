@@ -29,7 +29,7 @@ along with hotl; see the file LICENSE or see
  * Methods:
  * -------
  *
- * append      : ArlOf(T)*, T*     -> T*
+ * append      : ArlOf(T)*, T*     -> T*  (invalidates pointers)
  * at          : ArlOf(T)*, size_t -> T*
  * back        : ArlOf(T)*         -> T*
  * begin       : ArlOf(T)*         -> T*

@@ -29,7 +29,7 @@ along with hotl; see the file LICENSE or see
  * Methods:
  * -------
  *
- * append  : BufOf(T)*, T*, size_t ->  T*
+ * append  : BufOf(T)*, T*, size_t ->  T*  (invalidates pointers)
  * at      : BufOf(T)*, size_t     ->  T*
  * begin   : BufOf(T)*             ->  T
  * calloc  : BufOf(T)*             ->  T*
@@ -83,7 +83,7 @@ buffn(Hotl_Buf_T, calloc)(BufOf(Hotl_Buf_T)* a, size_t len) {
         a->items     = reallocated;
     }
 
-    memset(a->items + a->len, 0, len_x_size);
+    memset((void*)(a->items + a->len), 0, len_x_size);
     a->len += len;
     return a->items + rest_offset;
 }
@@ -128,7 +128,7 @@ buffn(Hotl_Buf_T, append)(BufOf(Hotl_Buf_T)* b, Hotl_Buf_T* data, size_t len) {
             memcpy((void*)new_buf, b->items, b->len * sizeof(Hotl_Buf_T));
         /* len * size will not overflow since len <= total_len */
         memcpy((void*)(new_buf + b->len), data, len * sizeof(Hotl_Buf_T));
-        free(b->items);
+        free((void*)b->items);
         b->len      += len;
         b->capacity  = total_len;
         b->items     = new_buf;

@@ -189,6 +189,254 @@ test_4(void) {
 }
 
 
+/* custom comparator instantiation (compare by absolute value) */
+typedef struct { int v; } AbsInt;
+#define Hotl_Buf_T AbsInt
+#define Hotl_Buf_T_Cmp(a, b) (abs((a)->v) - abs((b)->v))
+#include <buf.h>
+
+/* custom cleaner instantiation */
+typedef struct { int v; int cleaned; } CleanInt;
+#define Hotl_Buf_T CleanInt
+#define Hotl_Buf_T_Clean(p) ((p)->cleaned = 1)
+#include <buf.h>
+
+
+/* calloc on a non-empty buffer: must append zero-initialised storage,
+ * preserve existing elements and return a pointer to the new region. */
+static int
+test_5(void) {
+    int status = 1;
+    BufOf(int)* x = &(BufOf(int)){0};
+
+    int arr[] = { 1, 2, 3 };
+    buffn(int, append)(x, arr, 3);
+
+    int* p = buffn(int, calloc)(x, 4);
+    utest_assert(p, clean);
+    utest_assert(x->len == 7, clean);
+    utest_assert(x->capacity >= 7, clean);
+    utest_assert(x->items[0] == 1, clean);
+    utest_assert(x->items[1] == 2, clean);
+    utest_assert(x->items[2] == 3, clean);
+    for (size_t i = 3; i < 7; ++i) {
+        utest_assert(x->items[i] == 0, clean);
+    }
+    utest_assert(p == x->items + 3, clean);
+
+    clean_and_ret(status, clean, buffn(int, clean)(x));
+}
+
+/* find: present, absent, empty buffer, NULL arguments. */
+static int
+test_6(void) {
+    int status = 1;
+    BufOf(int)* x = &(BufOf(int)){0};
+
+    int arr[] = { 10, 20, 30, 40, 50 };
+    buffn(int, append)(x, arr, 5);
+
+    int needle = 30;
+    int* found = buffn(int, find)(x, &needle);
+    utest_assert(found, clean);
+    utest_assert(*found == 30, clean);
+    utest_assert(found == x->items + 2, clean);
+
+    int missing = 99;
+    utest_assert(buffn(int, find)(x, &missing) == NULL, clean);
+
+    BufOf(int) empty = {0};
+    utest_assert(buffn(int, find)(&empty, &needle) == NULL, clean);
+
+    utest_assert(buffn(int, find)(NULL, &needle) == NULL, clean);
+    utest_assert(buffn(int, find)(x, NULL) == NULL, clean);
+
+    clean_and_ret(status, clean, buffn(int, clean)(x));
+}
+
+/* at: NULL buffer and out-of-range indices (including SIZE_MAX). */
+static int
+test_7(void) {
+    int status = 1;
+    BufOf(int)* x = &(BufOf(int)){0};
+
+    utest_assert(buffn(int, at)(NULL, 0) == NULL, clean);
+
+    int arr[] = { 1, 2, 3 };
+    buffn(int, append)(x, arr, 3);
+
+    utest_assert(buffn(int, at)(x, 3) == NULL, clean);
+    utest_assert(buffn(int, at)(x, SIZE_MAX) == NULL, clean);
+
+    int* p = buffn(int, at)(x, 2);
+    utest_assert(p, clean);
+    utest_assert(*p == 3, clean);
+
+    clean_and_ret(status, clean, buffn(int, clean)(x));
+}
+
+/* begin/end: on empty (unallocated) and on allocated-but-reset buffer,
+ * the latter must return matching pointers (begin == end == items). */
+static int
+test_8(void) {
+    int status = 1;
+    BufOf(int)* x = &(BufOf(int)){0};
+
+    utest_assert(buffn(int, begin)(x) == NULL, clean);
+    utest_assert(buffn(int, end)(x) == NULL, clean);
+
+    int arr[] = { 1, 2, 3 };
+    buffn(int, append)(x, arr, 3);
+    buffn(int, reset)(x);
+
+    utest_assert(x->items != NULL, clean);
+    utest_assert(x->len == 0, clean);
+    utest_assert(buffn(int, begin)(x) == x->items, clean);
+    utest_assert(buffn(int, end)(x) == x->items, clean);
+    utest_assert(buffn(int, begin)(x) == buffn(int, end)(x), clean);
+
+    clean_and_ret(status, clean, buffn(int, clean)(x));
+}
+
+/* NULL and zero-length argument handling for append/calloc. */
+static int
+test_9(void) {
+    int status = 1;
+    BufOf(int)* x = &(BufOf(int)){0};
+    int arr[] = { 1, 2, 3 };
+
+    utest_assert(buffn(int, append)(NULL, arr, 3) == NULL, clean);
+    utest_assert(buffn(int, append)(x, NULL, 3) == NULL, clean);
+    utest_assert(buffn(int, append)(x, arr, 0) == NULL, clean);
+    utest_assert(buffn(int, calloc)(NULL, 3) == NULL, clean);
+    utest_assert(buffn(int, calloc)(x, 0) == NULL, clean);
+    utest_assert(x->len == 0, clean);
+
+    clean_and_ret(status, clean, buffn(int, clean)(x));
+}
+
+/* Non-int element type: append/find/reset/clean on char buffer. */
+static int
+test_10(void) {
+    int status = 1;
+    BufOf(char)* x = &(BufOf(char)){0};
+
+    char s[] = "hello";
+    buffn(char, append)(x, s, 5);
+    utest_assert(x->len == 5, clean);
+    for (size_t i = 0; i < 5; ++i) {
+        utest_assert(x->items[i] == s[i], clean);
+    }
+
+    char c = 'l';
+    char* found = buffn(char, find)(x, &c);
+    utest_assert(found, clean);
+    utest_assert(*found == 'l', clean);
+    utest_assert(found == x->items + 2, clean);
+
+    buffn(char, reset)(x);
+    utest_assert(x->len == 0, clean);
+
+    clean_and_ret(status, clean, buffn(char, clean)(x));
+}
+
+/* append must return a pointer to the start of the appended region. */
+static int
+test_11(void) {
+    int status = 1;
+    BufOf(int)* x = &(BufOf(int)){0};
+
+    int a[] = { 1, 2 };
+    int* p = buffn(int, append)(x, a, 2);
+    utest_assert(p, clean);
+    utest_assert(p == x->items, clean);
+
+    int b[] = { 3, 4, 5 };
+    int* q = buffn(int, append)(x, b, 3);
+    utest_assert(q, clean);
+    utest_assert(q == x->items + 2, clean);
+    utest_assert(*q == 3, clean);
+
+    clean_and_ret(status, clean, buffn(int, clean)(x));
+}
+
+/* Custom comparator: find must use Hotl_Buf_T_Cmp, not memcmp. */
+static int
+test_12(void) {
+    int status = 1;
+    BufOf(AbsInt)* x = &(BufOf(AbsInt)){0};
+
+    AbsInt arr[] = { { -5 }, { 3 }, { -1 }, { 4 }, { 2 } };
+    buffn(AbsInt, append)(x, arr, 5);
+
+    AbsInt needle = { 1 };
+    AbsInt* found = buffn(AbsInt, find)(x, &needle);
+    utest_assert(found, clean);
+    utest_assert(found->v == -1, clean);
+    utest_assert(found == x->items + 2, clean);
+
+    AbsInt needle2 = { -2 };
+    AbsInt* found2 = buffn(AbsInt, find)(x, &needle2);
+    utest_assert(found2, clean);
+    utest_assert(found2->v == 2, clean);
+
+    AbsInt missing = { 42 };
+    utest_assert(buffn(AbsInt, find)(x, &missing) == NULL, clean);
+
+    clean_and_ret(status, clean, buffn(AbsInt, clean)(x));
+}
+
+/* Custom cleaner: reset must invoke Hotl_Buf_T_Clean on every element
+ * before zeroing len. clean() must not double-invoke it. */
+static int
+test_13(void) {
+    int status = 1;
+    BufOf(CleanInt)* x = &(BufOf(CleanInt)){0};
+
+    CleanInt arr[] = { { 1, 0 }, { 2, 0 }, { 3, 0 } };
+    buffn(CleanInt, append)(x, arr, 3);
+
+    utest_assert(x->items, clean);
+    utest_assert(x->items[0].cleaned == 0, clean);
+    utest_assert(x->items[1].cleaned == 0, clean);
+    utest_assert(x->items[2].cleaned == 0, clean);
+
+    buffn(CleanInt, reset)(x);
+    utest_assert(x->len == 0, clean);
+    utest_assert(x->items[0].cleaned == 1, clean);
+    utest_assert(x->items[1].cleaned == 1, clean);
+    utest_assert(x->items[2].cleaned == 1, clean);
+
+    clean_and_ret(status, clean, buffn(CleanInt, clean)(x));
+}
+
+/* Overflow guards: mul_overflow in calloc, add_overflow in append.
+ * Both must return NULL without mutating the buffer. */
+static int
+test_14(void) {
+    int status = 1;
+    BufOf(int)* x = &(BufOf(int)){0};
+
+    /* mul_overflow: len * sizeof(int) does not fit in size_t */
+    utest_assert(buffn(int, calloc)(x, SIZE_MAX) == NULL, clean);
+    utest_assert(buffn(int, calloc)(x, SIZE_MAX / sizeof(int) + 1) == NULL, clean);
+    utest_assert(x->len == 0, clean);
+    utest_assert(x->items == NULL, clean);
+
+    int arr[] = { 1, 2, 3 };
+    buffn(int, append)(x, arr, 3);
+
+    /* add_overflow: x->len + huge does not fit in size_t */
+    utest_assert(buffn(int, append)(x, arr, SIZE_MAX) == NULL, clean);
+    utest_assert(x->len == 3, clean);
+    utest_assert(x->items[0] == 1, clean);
+    utest_assert(x->items[1] == 2, clean);
+    utest_assert(x->items[2] == 3, clean);
+
+    clean_and_ret(status, clean, buffn(int, clean)(x));
+}
+
+
 int main(void) {
     int failures
         = test_0()
@@ -196,6 +444,16 @@ int main(void) {
         + test_2()
         + test_3()
         + test_4()
+        + test_5()
+        + test_6()
+        + test_7()
+        + test_8()
+        + test_9()
+        + test_10()
+        + test_11()
+        + test_12()
+        + test_13()
+        + test_14()
         ;
 
 	if (failures) {
