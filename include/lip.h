@@ -55,17 +55,17 @@ along with hotl; see the file LICENSE or see
 #endif // LipKTCpy
 
 
-#if defined(LipKTClean) || defined(LipVTClean) 
 static inline void
 Fun(clean_entry)(EntryT* e) {
 #ifdef LipKTClean
     LipKTClean(&e->k);
+#else
+    memset(&e->k,0,sizeof e->k);
 #endif //LipKTClean
 #ifdef LipVTClean
     LipVTClean(&e->v);
 #endif //LipVTClean
 }
-#endif // LipKTClean || LipVTClean
 
 #define Hotl_Buf_T EntryT
 #if defined(LipKTClean) || defined(LipVTClean) 
@@ -219,28 +219,48 @@ Fun(__get_entry)(LipType* l, LipKT* k) {
 
 static inline int
 Fun(del)(LipType* l, LipKT* k) {
+    size_t hole = 0;
+    EntryT* e = NULL;
+
     if (Fun(is_zero)(k)) {
-        if (!l->zero) return -1;        /* CLIENT ERROR: cannot delete zero */
+        if (!l->zero) return -1;                  /* CLIENT ERROR: cannot delete zero */
+        e = l->zero;
         l->zero = NULL;
-        --l->inserts;
-        return 0;                       /* Ok: delete zero */
+    } else  {
+
+        bool found = false;
+        e          = Fun(__find)(l, k, &found);
+        if (!e || !found || !l->table.len)
+            return -1;                      /* CLIENT ERROR: not found */
     }
 
-    bool found = 0;
-    EntryT* e = Fun(__find)(l, k, &found);
+    hole        = (size_t)(e - l->table.items);
+    l->inserts -= 1;
+    Fun(clean_entry)(e);
 
-    if (!e || !found) return -1;     /* CLIENT ERROR: not fouind */ 
-    --l->inserts;
-#ifdef LipKTClean
-    LipKTClean(&e->k);
-#endif //LipKTClean
-    return LipKTCpy(&e->k, &(LipKT){0});
+    size_t scan = (hole + 1) % l->table.len;
+    while (scan != hole) {
+        EntryT* cur = &l->table.items[scan];
+        if ((l->zero != cur) && (Fun(is_zero)(&cur->k))) // it is empty
+            break;
+
+        size_t home = LipHash(&cur->k) % l->table.len;
+        if (hotl_index_in_circular_range(home, hole, scan, l->table.len)) {
+            if (l->zero == cur) {
+                l->zero = &l->table.items[hole];
+            }
+            memmove(&l->table.items[hole], cur, sizeof(EntryT));
+            memset(cur,0,sizeof *cur);
+            // if (LipKTCpy(&cur->k, &(LipKT){0}) != 0) { return -1; }
+            hole = scan;
+        }
+
+        scan = (scan + 1) % l->table.len;
+    }
+
+    return 0;                           /* Ok */
 }
 
-// static inline EntryT*
-// Fun(get_entry)(LipType* l, LipKT* k) {
-//     return Fun(__get_entry)(l,k);
-// }
 
 
 static inline void

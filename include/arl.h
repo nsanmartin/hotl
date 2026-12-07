@@ -112,7 +112,7 @@ arlfn(Hotl_Arl_T, append)(ArlOf(Hotl_Arl_T)* a, const Hotl_Arl_T* ptr) {
         if (hotl_size_t_mul_overflow(a->capacity, 2)) { return NULL; }
         const size_t new_capacity = a->capacity ? 2 * a->capacity : ArlDefaultInitialCapacity;
         if (hotl_size_t_mul_overflow(new_capacity, sizeof(Hotl_Arl_T))) { return NULL; }
-        Hotl_Arl_T* new_buf = malloc(new_capacity * sizeof(Hotl_Arl_T));
+        Hotl_Arl_T* new_buf = calloc(new_capacity, sizeof(Hotl_Arl_T));
         if (!new_buf) return NULL;
         if (a->len)
             memcpy((void*)new_buf, a->items, a->len * sizeof(Hotl_Arl_T));

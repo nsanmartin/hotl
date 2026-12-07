@@ -105,4 +105,11 @@ hotl_djb2_k33(char* s, size_t n) {
     return hotl_djb2_k33_with_seed(s, n, 5381);
 }
 
+
+static inline bool
+hotl_index_in_circular_range(size_t start, size_t target, size_t end, size_t len) {
+    size_t d_target = (target + len - start) % len;
+    size_t d_end    = (end    + len - start) % len;
+    return d_target < d_end;
+}
 #endif // __HOTL__H__

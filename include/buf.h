@@ -119,10 +119,9 @@ buffn(Hotl_Buf_T, append)(BufOf(Hotl_Buf_T)* b, Hotl_Buf_T* data, size_t len) {
 
     if (total_len > b->capacity) {
         if (hotl_size_t_mul_overflow(total_len, sizeof(Hotl_Buf_T))) return NULL;
-        const size_t total_len_x_size = total_len * sizeof(Hotl_Buf_T);
 
-        Hotl_Buf_T* new_buf = malloc(total_len_x_size);
-        if (!new_buf) { /* malloc error */ return NULL; }
+        Hotl_Buf_T* new_buf = calloc(total_len, sizeof(Hotl_Buf_T));
+        if (!new_buf) { /* calloc error */ return NULL; }
 
         if (b->len)
             memcpy((void*)new_buf, b->items, b->len * sizeof(Hotl_Buf_T));

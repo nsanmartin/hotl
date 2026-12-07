@@ -26,14 +26,7 @@ along with hotl; see the file LICENSE or see
 #include <hotl.h>
 typedef struct { size_t len; char* s; } string;
 
-#define Hotl_LipMap_KT string
-#define Hotl_LipMap_VT size_t
-#define Hotl_LipMap_KT_Cmp       stringp_compare
-#define Hotl_LipMap_KT_Cpy       stringp_copy
-#define Hotl_LipMap_KT_Clean     string_free
-#ifndef Hotl_LipMap_K_Hash
-#define Hotl_LipMap_K_Hash stringp_hash
-#endif
+
 
 
 static inline int stringp_compare(string* s1, string* s2) {
@@ -50,7 +43,7 @@ static inline int stringp_compare(string* s1, string* s2) {
     return 1;
 }
 
-static inline int stringp_copy(string* dest, string* src) {
+static inline int stringp_copy(string* dest, const string* src) {
     if (dest->s) { return -1; }
     dest->s = malloc(src->len);
     if (!dest->s) { return -1; }
@@ -62,7 +55,21 @@ static inline size_t stringp_hash(string* s) {
     return hotl_djb2_k33(s->s, s->len);
 }
 
-static inline void string_free(string* s) {  if(s) free(s->s); }
+static inline void string_free(string* s) {  if(s) free(s->s); *s = (string){0}; }
+
+#define Hotl_LipMap_KT string
+#define Hotl_LipMap_VT size_t
+#define Hotl_LipMap_KT_Cmp       stringp_compare
+#define Hotl_LipMap_KT_Cpy       stringp_copy
+#define Hotl_LipMap_KT_Clean     string_free
+#ifndef Hotl_LipMap_K_Hash
+#define Hotl_LipMap_K_Hash stringp_hash
+#endif
 #include <lipmap.h>
 
+
+#define Hotl_Arl_T           string
+#define Hotl_Arl_T_Cpy       stringp_copy
+#define Hotl_Arl_T_Clean     string_free
+#include <arl.h>
 #endif // _LIP_STRING_SIZE_T__
