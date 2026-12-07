@@ -57,14 +57,38 @@ typedef struct BufOf(Hotl_Buf_T) {
 
 static inline Hotl_Buf_T*
 buffn(Hotl_Buf_T, calloc)(BufOf(Hotl_Buf_T)* a, size_t len) {
-    if (!len || !a || a->items) { return NULL; }
-    a->items    = calloc(len, sizeof(Hotl_Buf_T)); 
-    if (!a->items) return NULL;
-    a->len      = len;
-    a->capacity = len;
-    return a->items ? a->items : NULL;
+    if (!len || !a) { return NULL; }
+
+    if (hotl_size_t_mul_overflow(len, sizeof(Hotl_Buf_T))) { return NULL; }
+    const size_t len_x_size = len * sizeof(Hotl_Buf_T); 
+
+    if (!a->items) {
+        a->items    = calloc(len, sizeof(Hotl_Buf_T)); 
+        if (!a->items) return NULL;
+        a->len      = len;
+        a->capacity = len;
+        return a->items;
+    }
+
+    if (hotl_size_t_add_overflow(a->len, len)) { return NULL; }
+    const size_t added_len   = a->len + len;
+    const size_t rest_offset = a->len;
+
+    if (added_len > a->capacity) {
+        if (hotl_size_t_mul_overflow(added_len, sizeof(Hotl_Buf_T))) { return NULL; }
+        Hotl_Buf_T* reallocated = realloc((void*)a->items, added_len * sizeof(Hotl_Buf_T));
+        if (!reallocated) { /* realloc error */ return NULL; }
+
+        a->capacity  = added_len;
+        a->items     = reallocated;
+    }
+
+    memset(a->items + a->len, 0, len_x_size);
+    a->len += len;
+    return a->items + rest_offset;
 }
 
+/* deprecated */
 static inline Hotl_Buf_T*
 buffn(Hotl_Buf_T, __ensure_extra_capacity)(BufOf(Hotl_Buf_T)* b, size_t len) {
     if (!b || !len) { return NULL; }
@@ -130,11 +154,6 @@ buffn(Hotl_Buf_T, at)(BufOf(Hotl_Buf_T)* a, size_t ix) {
 #endif // Hotl_Buf_T_Cmp
 
 
-#ifndef Hotl_Buf_T_Cpy
-#define Hotl_Buf_T_Cpy(Dst, Src) hotl_copy_bytes(Dst, Src, sizeof(Hotl_Buf_T))
-#endif // Hotl_Buf_T_Cpy
-
-
 static inline Hotl_Buf_T* buffn(Hotl_Buf_T, begin)(BufOf(Hotl_Buf_T)*a) {
     if (!a) abort();
     return a->items;
@@ -146,7 +165,6 @@ buffn(Hotl_Buf_T, end)(BufOf(Hotl_Buf_T)*a) {
     return  a->len ? a->items + a->len : a->items;
 }
 
-#ifdef Hotl_Buf_T_Cmp
 static inline Hotl_Buf_T*
 buffn(Hotl_Buf_T, find) (BufOf(Hotl_Buf_T)* a, Hotl_Buf_T* x) {
     if (!a || !x) return NULL;
@@ -156,7 +174,6 @@ buffn(Hotl_Buf_T, find) (BufOf(Hotl_Buf_T)* a, Hotl_Buf_T* x) {
     }
     return NULL;
 }
-#endif // Hotl_Buf_T_Cmp
 
 
 static inline void
@@ -180,6 +197,5 @@ buffn(Hotl_Buf_T, clean)(BufOf(Hotl_Buf_T)*a) {
 
 #undef Hotl_Buf_T
 #undef Hotl_Buf_T_Cmp
-#undef Hotl_Buf_T_Cpy
 #undef Hotl_Buf_T_Clean
 

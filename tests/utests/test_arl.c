@@ -286,6 +286,443 @@ static int test_arl_find_str(void) {
     clean_and_ret(status, clean, arlfn(cstr, clean)(x));
 }
 
+
+
+/* Type whose T_Cpy can be made to fail, to exercise append's error paths. */
+typedef int cpyfail_int;
+static int cpyfail_count = 0;
+static int cpyfail_copy(cpyfail_int* dst, const cpyfail_int* src) {
+    if (cpyfail_count > 0) { --cpyfail_count; return -1; }
+    *dst = *src;
+    return 0;
+}
+#define Hotl_Arl_T     cpyfail_int
+#define Hotl_Arl_T_Cpy cpyfail_copy
+#include <arl.h>
+
+static int test_arl_init_reserve_success(void) {
+    int status = 1;
+    ArlOf(int) a = {0};
+
+    utest_assert(arlfn(int, init_reserve)(&a, 10) == 0, clean);
+    utest_assert(a.capacity == 10, clean);
+    utest_assert(a.len      == 0,  clean);
+    utest_assert(a.items    != NULL, clean);
+
+    /* append must not trigger a realloc */
+    int v = 42;
+    int* p = arlfn(int, append)(&a, &v);
+    utest_assert(p != NULL,                clean);
+    utest_assert(p == arlfn(int, at)(&a, 0), clean);
+    utest_assert(a.capacity == 10,          clean);  /* unchanged */
+    utest_assert(a.len      == 1,           clean);
+    utest_assert(*p == 42,                  clean);
+
+    clean_and_ret(status, clean, arlfn(int, clean)(&a));
+}
+
+static int test_arl_init_reserve_invalid(void) {
+    int status = 1;
+    ArlOf(int) a = {0};
+
+    /* size == 0 */
+    utest_assert(arlfn(int, init_reserve)(&a, 0) == -1, clean);
+    utest_assert(a.items    == NULL, clean);
+    utest_assert(a.capacity == 0,    clean);
+
+    /* NULL arl */
+    utest_assert(arlfn(int, init_reserve)(NULL, 10) == -1, clean);
+
+    /* non-empty arl */
+    int v = 1;
+    utest_assert(arlfn(int, append)(&a, &v), clean);
+    utest_assert(arlfn(int, init_reserve)(&a, 5) == -1, clean);
+    utest_assert(a.len == 1, clean); /* unchanged */
+
+    clean_and_ret(status, clean, arlfn(int, clean)(&a));
+}
+
+static int test_arl_init_reserve_overflow(void) {
+    int status = 1;
+    ArlOf(int) a = {0};
+
+    /* SIZE_MAX * sizeof(int) overflows -> calloc returns NULL */
+    utest_assert(arlfn(int, init_reserve)(&a, SIZE_MAX) == -1, clean);
+    utest_assert(a.items    == NULL, clean);
+    utest_assert(a.capacity == 0,    clean);
+    utest_assert(a.len      == 0,    clean);
+
+    /* arl must still be usable afterwards */
+    int v = 7;
+    utest_assert(arlfn(int, append)(&a, &v) != NULL, clean);
+    utest_assert(*arlfn(int, at)(&a, 0) == 7,        clean);
+
+    clean_and_ret(status, clean, arlfn(int, clean)(&a));
+}
+
+static int test_arl_init_reserve_zeroed(void) {
+    int status = 1;
+    ArlOf(Foo) a = {0};
+
+    utest_assert(arlfn(Foo, init_reserve)(&a, 4) == 0, clean);
+    utest_assert(a.capacity == 4, clean);
+    utest_assert(a.len      == 0, clean);
+
+    /* calloc -> every slot zeroed */
+    for (size_t i = 0; i < a.capacity; ++i) {
+        Foo* f = &a.items[i];
+        utest_assert(f->x == 0 && f->y == 0 && f->f == 0.0f, clean);
+    }
+
+    clean_and_ret(status, clean, arlfn(Foo, clean)(&a));
+}
+
+static int test_arl_back(void) {
+    int status = 1;
+    ArlOf(int) a = {0};
+
+    utest_assert(arlfn(int, back)(NULL) == NULL, clean); /* NULL arl */
+    utest_assert(arlfn(int, back)(&a)   == NULL, clean); /* empty */
+
+    int v = 5;
+    utest_assert(arlfn(int, append)(&a, &v), clean);
+    int* b = arlfn(int, back)(&a);
+    utest_assert(b != NULL && *b == 5, clean);
+    utest_assert(b == arlfn(int, at)(&a, arl_len(&a) - 1), clean);
+
+    v = 10; utest_assert(arlfn(int, append)(&a, &v), clean);
+    v = 15; utest_assert(arlfn(int, append)(&a, &v), clean);
+    b = arlfn(int, back)(&a);
+    utest_assert(b != NULL && *b == 15, clean);
+
+    /* after pop, back must move to the new last element */
+    utest_assert(arlfn(int, pop)(&a), clean);
+    b = arlfn(int, back)(&a);
+    utest_assert(b != NULL && *b == 10, clean);
+
+    clean_and_ret(status, clean, arlfn(int, clean)(&a));
+}
+
+static int test_arl_reset_empty(void) {
+    int status = 1;
+    ArlOf(int) a = {0};
+    arlfn(int, reset)(&a);
+    utest_assert(a.len      == 0, clean);
+    utest_assert(a.items    == NULL, clean);
+    utest_assert(a.capacity == 0,    clean);
+    clean_and_ret(status, clean, arlfn(int, clean)(&a));
+}
+
+static int test_arl_reset_int(void) {
+    int status = 1;
+    ArlOf(int) a = {0};
+    for (int i = 0; i < 10; ++i)
+        utest_assert(arlfn(int, append)(&a, &i), clean);
+
+    size_t cap_before = a.capacity;
+    void*  buf_before = a.items;
+
+    arlfn(int, reset)(&a);
+    utest_assert(a.len == 0,             clean);
+    utest_assert(a.capacity == cap_before, clean); /* buffer preserved */
+    utest_assert(a.items    == buf_before, clean);
+
+    int v = 99;
+    utest_assert(arlfn(int, append)(&a, &v), clean);
+    utest_assert(*arlfn(int, at)(&a, 0) == 99, clean);
+    utest_assert(a.len == 1,                   clean);
+
+    clean_and_ret(status, clean, arlfn(int, clean)(&a));
+}
+
+static int test_arl_reset_clean(void) {
+    int status = 1;
+    ArlOf(cstr) a = {0};
+
+    cstr s = "a"; utest_assert(arlfn(cstr, append)(&a, &s), clean);
+    s = "b";      utest_assert(arlfn(cstr, append)(&a, &s), clean);
+    s = "c";      utest_assert(arlfn(cstr, append)(&a, &s), clean);
+    size_t cap_before = a.capacity;
+
+    arlfn(cstr, reset)(&a);
+    utest_assert(a.len == 0,             clean);
+    utest_assert(a.items != NULL,        clean);
+    utest_assert(a.capacity == cap_before, clean);
+
+    s = "d";
+    utest_assert(arlfn(cstr, append)(&a, &s), clean);
+    utest_assert(strcmp(*arlfn(cstr, at)(&a, 0), "d") == 0, clean);
+
+    clean_and_ret(status, clean, arlfn(cstr, clean)(&a));
+}
+
+static int test_arl_remove_at(void) {
+    int status = 1;
+    ArlOf(int) a = {0};
+
+    utest_assert(arlfn(int, remove_at)(NULL, 0) == -1, clean);
+    utest_assert(arlfn(int, remove_at)(&a, 0)   == -1, clean); /* empty */
+    utest_assert(arlfn(int, remove_at)(&a, SIZE_MAX) == -1, clean);
+
+    for (int i = 0; i < 5; ++i)
+        utest_assert(arlfn(int, append)(&a, &i), clean);
+
+    /* remove first */
+    utest_assert(arlfn(int, remove_at)(&a, 0) == 0, clean);
+    utest_assert(a.len == 4, clean);
+    utest_assert(*arlfn(int, at)(&a, 0) == 1, clean);
+    utest_assert(*arlfn(int, at)(&a, 1) == 2, clean);
+    utest_assert(*arlfn(int, at)(&a, 2) == 3, clean);
+    utest_assert(*arlfn(int, at)(&a, 3) == 4, clean);
+    utest_assert(arlfn(int, at)(&a, 4) == NULL, clean);
+
+    /* remove middle */
+    utest_assert(arlfn(int, remove_at)(&a, 1) == 0, clean);
+    utest_assert(a.len == 3, clean);
+    utest_assert(*arlfn(int, at)(&a, 0) == 1, clean);
+    utest_assert(*arlfn(int, at)(&a, 1) == 3, clean);
+    utest_assert(*arlfn(int, at)(&a, 2) == 4, clean);
+
+    /* remove last (exercises ix == a->len-1 path, no memmove) */
+    utest_assert(arlfn(int, remove_at)(&a, 2) == 0, clean);
+    utest_assert(a.len == 2, clean);
+    utest_assert(*arlfn(int, at)(&a, 0) == 1, clean);
+    utest_assert(*arlfn(int, at)(&a, 1) == 3, clean);
+
+    /* out of range */
+    utest_assert(arlfn(int, remove_at)(&a, 5) == -1, clean);
+    utest_assert(a.len == 2, clean);
+
+    clean_and_ret(status, clean, arlfn(int, clean)(&a));
+}
+
+static int test_arl_remove_at_single(void) {
+    int status = 1;
+    ArlOf(int) a = {0};
+    int v = 7;
+    utest_assert(arlfn(int, append)(&a, &v), clean);
+    utest_assert(arlfn(int, remove_at)(&a, 0) == 0, clean);
+    utest_assert(a.len == 0,           clean);
+    utest_assert(arlfn(int, at)(&a, 0) == NULL, clean);
+    utest_assert(arlfn(int, remove_at)(&a, 0) == -1, clean); /* now empty */
+    clean_and_ret(status, clean, arlfn(int, clean)(&a));
+}
+
+static int test_arl_remove_at_clean(void) {
+    int status = 1;
+    ArlOf(cstr) a = {0};
+
+    cstr s = "a"; utest_assert(arlfn(cstr, append)(&a, &s), clean);
+    s = "b";      utest_assert(arlfn(cstr, append)(&a, &s), clean);
+    s = "c";      utest_assert(arlfn(cstr, append)(&a, &s), clean);
+
+    /* middle element "b" freed */
+    utest_assert(arlfn(cstr, remove_at)(&a, 1) == 0, clean);
+    utest_assert(a.len == 2, clean);
+    utest_assert(strcmp(*arlfn(cstr, at)(&a, 0), "a") == 0, clean);
+    utest_assert(strcmp(*arlfn(cstr, at)(&a, 1), "c") == 0, clean);
+
+    /* first element "a" freed */
+    utest_assert(arlfn(cstr, remove_at)(&a, 0) == 0, clean);
+    utest_assert(a.len == 1, clean);
+    utest_assert(strcmp(*arlfn(cstr, at)(&a, 0), "c") == 0, clean);
+
+    /* last element "c" freed */
+    utest_assert(arlfn(cstr, remove_at)(&a, 0) == 0, clean);
+    utest_assert(a.len == 0, clean);
+
+    clean_and_ret(status, clean, arlfn(cstr, clean)(&a));
+}
+
+static int test_arl_begin_end_empty(void) {
+    int status = 1;
+    ArlOf(int) a = {0};
+    utest_assert(arlfn(int, begin)(&a) == NULL, clean);
+    utest_assert(arlfn(int, end)(&a)   == NULL, clean);
+    utest_assert(arlfn(int, begin)(&a) == arlfn(int, end)(&a), clean);
+    clean_and_ret(status, clean, arlfn(int, clean)(&a));
+}
+
+static int test_arl_begin_end_after_reset(void) {
+    int status = 1;
+    ArlOf(int) a = {0};
+    int v = 1;
+    for (int i = 0; i < 5; ++i)
+        utest_assert(arlfn(int, append)(&a, &v), clean);
+
+    utest_assert(arlfn(int, begin)(&a) != arlfn(int, end)(&a), clean);
+    utest_assert(arlfn(int, end)(&a) - arlfn(int, begin)(&a) == 5, clean);
+
+    arlfn(int, reset)(&a);
+    utest_assert(a.items != NULL, clean);          /* buffer preserved */
+    utest_assert(arlfn(int, begin)(&a) == a.items, clean);
+    utest_assert(arlfn(int, end)(&a)   == a.items, clean);
+    utest_assert(arlfn(int, begin)(&a) == arlfn(int, end)(&a), clean);
+
+    clean_and_ret(status, clean, arlfn(int, clean)(&a));
+}
+
+static int test_arl_append_null(void) {
+    int status = 1;
+    int v = 1;
+    utest_assert(arlfn(int, append)(NULL, &v) == NULL, clean);
+    ArlOf(int) a = {0};
+    utest_assert(arlfn(int, append)(&a, NULL) == NULL, clean);
+    utest_assert(a.len      == 0, clean);
+    utest_assert(a.items    == NULL, clean);
+    utest_assert(a.capacity == 0,    clean);
+    clean_and_ret(status, clean, arlfn(int, clean)(&a));
+}
+
+static int test_arl_append_alias_realloc(void) {
+    int status = 1;
+    ArlOf(int) a = {0};
+    const int N = 1024;                       /* exactly a power of two */
+
+    for (int i = 0; i < N; ++i)
+        utest_assert(arlfn(int, append)(&a, &i), clean);
+    utest_assert(a.len == (size_t)N, clean);
+    utest_assert(a.capacity == (size_t)N, clean);   /* next append reallocs */
+
+    int* self = arlfn(int, at)(&a, 0);
+    utest_assert(self != NULL, clean);
+    int expected = *self;
+
+    int* res = arlfn(int, append)(&a, self);        /* source inside the buffer */
+    utest_assert(res != NULL, clean);
+    utest_assert(a.len == (size_t)N + 1, clean);
+    utest_assert(a.capacity == 2 * (size_t)N, clean);
+    utest_assert(*res == expected,        clean);   /* copied before free */
+    utest_assert(*arlfn(int, at)(&a, 0) == expected, clean);
+
+    clean_and_ret(status, clean, arlfn(int, clean)(&a));
+}
+
+static int test_arl_append_copy_fail_no_realloc(void) {
+    int status = 1;
+    ArlOf(cpyfail_int) a = {0};
+    cpyfail_int v = 1;
+
+    /* make room so the next append takes the fast path (no realloc) */
+    utest_assert(arlfn(cpyfail_int, init_reserve)(&a, 4) == 0, clean);
+    utest_assert(arlfn(cpyfail_int, append)(&a, &v) != NULL, clean);
+    utest_assert(a.len == 1, clean);
+
+    cpyfail_count = 1;                              /* make copy fail */
+    utest_assert(arlfn(cpyfail_int, append)(&a, &v) == NULL, clean);
+    utest_assert(a.len == 1,        clean);         /* unchanged */
+    utest_assert(a.capacity == 4,   clean);
+    utest_assert(*arlfn(cpyfail_int, at)(&a, 0) == 1, clean);
+
+    clean_and_ret(status, clean, arlfn(cpyfail_int, clean)(&a));
+}
+
+static int test_arl_append_copy_fail_realloc(void) {
+    int status = 1;
+    ArlOf(cpyfail_int) a = {0};
+    cpyfail_int v = 1;
+
+    /* exactly fill capacity so the next append hits the realloc path */
+    utest_assert(arlfn(cpyfail_int, init_reserve)(&a, 4) == 0, clean);
+    for (int i = 0; i < 4; ++i)
+        utest_assert(arlfn(cpyfail_int, append)(&a, &v) != NULL, clean);
+    utest_assert(a.len == 4 && a.capacity == 4, clean);
+
+    void* buf_before = a.items;
+
+    cpyfail_count = 1;
+    utest_assert(arlfn(cpyfail_int, append)(&a, &v) == NULL, clean);
+
+    /* old buffer must be preserved, all elements intact */
+    utest_assert(a.len == 4,             clean);
+    utest_assert(a.capacity == 4,        clean);
+    utest_assert(a.items == buf_before,  clean);
+    for (size_t i = 0; i < 4; ++i)
+        utest_assert(*arlfn(cpyfail_int, at)(&a, i) == 1, clean);
+
+    clean_and_ret(status, clean, arlfn(cpyfail_int, clean)(&a));
+}
+
+static int test_arl_at_null(void) {
+    int status = 1;
+    utest_assert(arlfn(int, at)(NULL, 0) == NULL, clean);
+    clean_and_ret(status, clean, (void)0);
+}
+
+static int test_arl_find_null(void) {
+    int status = 1;
+    ArlOf(int) a = {0};
+    int v = 1;
+    utest_assert(arlfn(int, append)(&a, &v), clean);
+
+    utest_assert(arlfn(int, find)(NULL, &v) == NULL, clean);
+    utest_assert(arlfn(int, find)(&a,  NULL) == NULL, clean);
+
+    clean_and_ret(status, clean, arlfn(int, clean)(&a));
+}
+
+
+static int test_arl_pop_int(void) {
+    int status = 1;
+    ArlOf(int) a = {0};
+
+    utest_assert(!arlfn(int, pop)(NULL), clean);  /* NULL arl */
+    utest_assert(!arlfn(int, pop)(&a),   clean);  /* empty   */
+
+    int v = 1;
+    utest_assert(arlfn(int, append)(&a, &v), clean);
+    size_t cap_before = a.capacity;
+    void*  buf_before = a.items;
+
+    utest_assert(arlfn(int, pop)(&a), clean);
+    utest_assert(a.len == 0,             clean);
+    utest_assert(a.capacity == cap_before, clean); /* buffer preserved */
+    utest_assert(a.items    == buf_before, clean);
+    utest_assert(!arlfn(int, pop)(&a), clean);     /* empty again */
+
+    for (int i = 0; i < 5; ++i)
+        utest_assert(arlfn(int, append)(&a, &i), clean);
+
+    utest_assert(arlfn(int, pop)(&a), clean);
+    utest_assert(a.len == 4,           clean);
+    utest_assert(*arlfn(int, back)(&a) == 3, clean);
+    utest_assert(arlfn(int, at)(&a, 4) == NULL, clean);
+    utest_assert(*arlfn(int, at)(&a, 3) == 3, clean);
+
+    clean_and_ret(status, clean, arlfn(int, clean)(&a));
+}
+
+static int test_arl_pop_clean(void) {
+    int status = 1;
+    ArlOf(cstr) a = {0};
+
+    cstr s = "hello";
+    utest_assert(arlfn(cstr, append)(&a, &s), clean);
+
+    /* pop must invoke T_Clean (frees the strdup'd string). */
+    utest_assert(arlfn(cstr, pop)(&a), clean);
+    utest_assert(a.len == 0, clean);
+    utest_assert(!arlfn(cstr, pop)(&a), clean);   /* empty again */
+
+    /* container reusable */
+    s = "world";
+    utest_assert(arlfn(cstr, append)(&a, &s), clean);
+    utest_assert(strcmp(*arlfn(cstr, at)(&a, 0), "world") == 0, clean);
+
+    clean_and_ret(status, clean, arlfn(cstr, clean)(&a));
+}
+
+static int test_arl_pop_after_reset(void) {
+    int status = 1;
+    ArlOf(int) a = {0};
+    int v = 1;
+    utest_assert(arlfn(int, append)(&a, &v), clean);
+    arlfn(int, reset)(&a);                     /* len=0, items != NULL */
+    utest_assert(!arlfn(int, pop)(&a), clean); /* must not crash */
+    clean_and_ret(status, clean, arlfn(int, clean)(&a));
+}
+
+
 int main(void) {
     int failures = arl_not_found()
         + test_arl_1()
@@ -295,6 +732,28 @@ int main(void) {
         + test_arl_find_string()
         + test_arl_it()
         + test_arl_find_str()
+        + test_arl_init_reserve_success()
+        + test_arl_init_reserve_invalid()
+        + test_arl_init_reserve_overflow()
+        + test_arl_init_reserve_zeroed()
+        + test_arl_back()
+        + test_arl_pop_int()
+        + test_arl_pop_clean()
+        + test_arl_pop_after_reset()
+        + test_arl_reset_empty()
+        + test_arl_reset_int()
+        + test_arl_reset_clean()
+        + test_arl_remove_at()
+        + test_arl_remove_at_single()
+        + test_arl_remove_at_clean()
+        + test_arl_begin_end_empty()
+        + test_arl_begin_end_after_reset()
+        + test_arl_append_null()
+        + test_arl_append_alias_realloc()
+        + test_arl_append_copy_fail_no_realloc()
+        + test_arl_append_copy_fail_realloc()
+        + test_arl_at_null()
+        + test_arl_find_null()
         ;
 
 	if (failures) {
