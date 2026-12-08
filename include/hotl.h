@@ -26,7 +26,7 @@ along with hotl; see the file LICENSE or see
 #include <stdint.h>
 #include <string.h>
 
-#define HOTL_VERSION "0.1.8"
+#define HOTL_VERSION "0.1.10"
 
 #define HOTL_CAT_LITERAL(A, B) A##_##B
 #define HOTL_CAT_IND(A, B) HOTL_CAT_LITERAL(A,B)
