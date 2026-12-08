@@ -127,7 +127,8 @@ Fun(get_or_set)(LipType* l, LipKT* k, LipVT* v) {
     EntryT* e = Fun(__insert)(l, k, &found);
     if (!e) return NULL;                                /* ERROR: could not insert */
     if (!found && LipVTCpy(&e->v, v)) {                 /* ERROR: LipVTCpy failed */
-        Fun(clean_entry(e));
+        Fun(clean_entry_key)(e);
+        if (l->zero == e) l->zero = NULL;
         l->inserts -= 1;
         return NULL;
     }
@@ -157,6 +158,7 @@ Fun(set)(LipType* l, LipKT* k, LipVT* v) {
     if (LipVTCpy(&ent->v, v)) {
         if (!found) {
             Fun(clean_entry_key)(ent);
+            if (l->zero == ent) l->zero = NULL;
             --l->inserts;
         }
         //TODO?: else restore previous value?
@@ -174,6 +176,7 @@ Fun(set)(LipType* l, LipKT* k, LipVT* v) {
 #undef LipType
 #undef LipVT
 #undef LipVTCpy
+#undef LipVTClean
 
 /* Clear required parameters */
 #undef Hotl_LipMap_KT

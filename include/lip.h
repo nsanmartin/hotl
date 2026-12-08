@@ -313,4 +313,3 @@ Fun(entry_end)(LipType* l) { return buffn(EntryT,end)(liptab(l)); }
 #undef LipKTCmp
 #undef LipKTCpy
 #undef LipKTClean
-#undef LipVTClean
