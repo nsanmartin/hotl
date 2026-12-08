@@ -19,7 +19,7 @@ along with hotl; see the file LICENSE or see
 /*
  * Lip (Linear probing hash set)
  *
- * Lip: T, THash, LipKTCmp, LipKTCpy -> LipOf(T)
+ * Lip: Hotl_LipSet_T, Hotl_LipSet_Hash, Hotl_LipSet_T_Cmp, Hotl_LipSet_T_Cpy, Hotl_LipSet_T_Clean -> LipOf(T)
  * ---
  *
  *
@@ -33,7 +33,7 @@ along with hotl; see the file LICENSE or see
  *  From lipset.h:
  *  -------------
  *  + find:       LipOf(K)*, K*          -> K*
- *  + insert:     LipOf(K)*, K*          -> int
+ *  + insert:     LipOf(K)*, K*          -> int (-1 on error, 0 if new, 1 if existed)
  * */
 
 #include <hotl.h>
@@ -61,6 +61,13 @@ along with hotl; see the file LICENSE or see
 #define LipKTCpy Hotl_LipSet_T_Cpy
 #endif 
 
+#ifdef LipKTClean
+#error "LipKTClean internal symbol should not be defined"
+#endif
+#ifdef Hotl_LipSet_T_Clean 
+#define LipKTClean Hotl_LipSet_T_Clean
+#endif // LipKTClean
+
 #ifdef LipHash
 #error "LipHash internal symbol should not be defined"
 #endif
@@ -75,6 +82,7 @@ along with hotl; see the file LICENSE or see
 typedef struct { LipKT k; } EntryT;
 #include <lip.h>
 
+//TODO0: return const type
 static inline LipKT*
 Fun(find)(LipType* l, LipKT* k) {
     EntryT* ent = Fun(__get_entry)(l,k);
@@ -88,7 +96,7 @@ Fun(insert)(LipType* l, LipKT* k) {
     bool found;
     EntryT* ent = Fun(__insert)(l, k, &found);
     if (!ent) return -1;                        /* __insert ERROR */
-    return 0;                                   /* Ok */
+    return found ? 1 : 0;                                   /* Ok */
 }
 
 
@@ -114,3 +122,6 @@ Fun(insert)(LipType* l, LipKT* k) {
 #undef Hotl_LipSet_T_Cpy
 #endif
 
+#ifdef Hotl_LipSet_T_Clean
+#undef Hotl_LipSet_T_Clean
+#endif

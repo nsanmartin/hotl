@@ -5,7 +5,7 @@
 # notice and this notice are preserved.  This file is offered as-is,
 # without any warranty.
 
-CFLAGS = -g -O2 \
+CFLAGS = -g  \
 	-D_FORTIFY_SOURCE=3 \
 	-Wall \
 	-Wcast-align \
@@ -45,31 +45,24 @@ HEADERS=$(wildcard $(INCLUDE)/*.h)
 SRCS=$(wildcard $(SRCDIR)/*.c)
 OBJ=$(SRCS:src/%.c=$(OBJDIR)/%.o)
 
-test_all: test_lipmap test_arl test_buf test_lipset
+test_all: test_lipmap test_arl test_buf test_lipset \
+	test_lip_zero test_lip_err test_lip_iter test_lip_oom test_lip_dup 
 	$(BUILD)/test_lipmap \
 		&& $(BUILD)/test_arl \
 		&& $(BUILD)/test_buf \
-		&& $(BUILD)/test_lipset
+		&& $(BUILD)/test_lipset \
+		&& $(BUILD)/test_lip_zero \
+		&& $(BUILD)/test_lip_err \
+		&& $(BUILD)/test_lip_iter \
+		&& $(BUILD)/test_lip_oom \
+		&& $(BUILD)/test_lip_dup 
 
 
-test_buf: test_buf.c
+
+test_%: test_%.c
 	$(CC) -E $(CFLAGS) $(INCLUDE) -I. -o $(BUILD)/$@-E.c $<
 	$(CC) $(CFLAGS) $(SANITIZE_FLAGS) $(INCLUDE) -I. -o $(BUILD)/$@ $^
 
-
-test_lipmap: test_lipmap.c
-	$(CC) -E $(CFLAGS) $(INCLUDE) -I. -o $(BUILD)/$@-E.c $<
-	$(CC) $(CFLAGS) $(SANITIZE_FLAGS) $(INCLUDE) -I. -o $(BUILD)/$@ $^
-
-
-test_lipset: test_lipset.c
-	$(CC) -E $(CFLAGS) $(INCLUDE) -I. -o $(BUILD)/$@-E.c $<
-	$(CC) $(CFLAGS) $(SANITIZE_FLAGS) $(INCLUDE) -I. -o $(BUILD)/$@ $^
-
-
-test_arl: test_arl.c
-	$(CC) -E $(CFLAGS) $(INCLUDE) -I. -o $(BUILD)/$@-E.c $<
-	$(CC) $(CFLAGS) $(SANITIZE_FLAGS) $(INCLUDE) -I. -o $(BUILD)/$@ $^
 
 $(OBJDIR)/%.o: $(SRCDIR)/%.c $(HEADERS)
 	$(CC) $(CFLAGS) $(SANITIZE_FLAGS) \

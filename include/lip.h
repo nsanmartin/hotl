@@ -101,7 +101,9 @@ Fun(init)(LipType* l, LipInitArgs p) {
     l->attempts = p.sz < p.attempts ? p.sz : p.attempts;
     l->inserts = 0;
     l->zero = NULL;
-    return !buffn(EntryT, calloc)(liptab(l), p.sz); /* buf calloc returns NULL on error */
+    return buffn(EntryT, calloc)(liptab(l), p.sz)
+        ? 0
+        : -1; /* buf calloc returns NULL on error */
 }
 
 static inline int
@@ -125,10 +127,10 @@ Fun(__find)(LipType* l, LipKT* k, bool found[1]) {
     size_t nmovs = 0;
     while (nmovs++ < l->attempts) {
         EntryT* e = &l->table.items[h % l->table.len];
-        if (LipKTCmp(k, &e->k) == 0) { *found = true; return e; }   /* Ok */
         if (l->zero != e && LipKTCmp(&e->k, &(LipKT){0}) == 0) {
             *found = false; return e;                               /* Ok */
         }
+        if (LipKTCmp(k, &e->k) == 0) { *found = true; return e; }   /* Ok */
         h = (h + 1);
     }
     *found = false;
@@ -202,7 +204,9 @@ Fun(__insert)(LipType* l, LipKT* k, bool found[1]) {
     *found = false;
     EntryT* e = Fun(__find)(l, k, found);
     if (!e && *found) return NULL;                     /* __find ERROR */
+    size_t max_doubling_allowed = 8;
     while (!e && !*found) {
+        if (max_doubling_allowed-- == 0) return NULL;  /* Too many doublings */
         if (Fun(__dup)(l)) { return NULL; }            /* __dup ERROR */
         e = Fun(__find)(l, k, found);
         if (!e && *found) return NULL;                 /* __find ERROR */
@@ -295,13 +299,20 @@ Fun(entry_next)(LipType* l, EntryT* it) {
         if (it == l->zero) return it;
         else if (!Fun(is_zero)(&it->k)) return it;
     }
-    if (it == end) return it;
-    return NULL; /* bad it parameter */
+    return it;
 }
 
 
 static inline EntryT*
-Fun(entry_begin)(LipType* l) { return buffn(EntryT,begin)(liptab(l)); }
+Fun(entry_begin)(LipType* l) {
+    EntryT* it  = buffn(EntryT,begin)(liptab(l));
+    EntryT* end = buffn(EntryT,end)(liptab(l));
+    for (; it != end; ++it) {
+        if (it == l->zero) return it;
+        else if (!Fun(is_zero)(&it->k)) return it;
+    }
+    return it;
+}
 
 
 static inline EntryT*
