@@ -1,14 +1,21 @@
-/* Tests for LipVTCpy failure inside set() and get_or_set().
- *
- * Uses Hotl_LipMap_VT_Cpy to install a controllable copy function.
- * The non-zero-key rollback and zero-key l->zero reset were added by
- * patch.txt and should pass.
- *
- * KNOWN BUG (currently failing):
- *   set() replaces (found == true) destroys the old value before
- *   attempting the copy, so a failed LipVTCpy loses data.  See the
- *   assertion marked KNOWN BUG.
- */
+/* Copyright (C) 2026 Nicolas San Martin
+
+This file is part of hotl.
+
+hotl is free software; you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free
+Software Foundation; either version 3, or (at your option) any later
+version.
+
+hotl is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or
+FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
+for more details.
+
+You should have received a copy of the GNU General Public License
+along with hotl; see the file LICENSE or see
+<https://www.gnu.org/licenses/>.  */
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <utests.h>
@@ -70,7 +77,7 @@ test_set_zero_key_vt_cpy_fail(void) {
     g_fail_vt_cpy = 1;
     int err = lipfn(int,int,set)(x, &k, &v);
     utest_assert(err != 0, clean);
-    utest_assert(x->zero    == NULL, clean);   /* fix from patch.txt */
+    utest_assert(x->zero    == NULL, clean);
     utest_assert(x->inserts == 0,    clean);
 
     utest_assert(!lipfn(int,int,get)(x, &k), clean);
@@ -116,8 +123,7 @@ clean:
 }
 
 
-/* get_or_set() of the zero key with VT_Cpy failing: l->zero must be reset
-   (this is the fix in patch.txt). */
+/* get_or_set() of the zero key with VT_Cpy failing: l->zero must be reset. */
 static int
 test_get_or_set_zero_key_vt_cpy_fail(void) {
     int status = 1;
@@ -170,8 +176,7 @@ clean:
 
 
 /* set() of an existing key with VT_Cpy failing must leave the old value
-   intact.  Currently the old value is memset/cleaned before the copy is
-   attempted, so this test documents a KNOWN BUG. */
+   intact.*/
 static int
 test_set_existing_key_vt_cpy_fail(void) {
     int status = 1;
@@ -188,7 +193,7 @@ test_set_existing_key_vt_cpy_fail(void) {
 
     int* g = lipfn(int,int,get)(x, &k);
     utest_assert(g, clean);
-    utest_assert(*g == v_old, clean);   /* KNOWN BUG: currently 0 */
+    utest_assert(*g == v_old, clean);
 
     status = 0;
 clean:

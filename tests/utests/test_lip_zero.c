@@ -1,3 +1,21 @@
+/* Copyright (C) 2026 Nicolas San Martin
+
+This file is part of hotl.
+
+hotl is free software; you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free
+Software Foundation; either version 3, or (at your option) any later
+version.
+
+hotl is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or
+FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
+for more details.
+
+You should have received a copy of the GNU General Public License
+along with hotl; see the file LICENSE or see
+<https://www.gnu.org/licenses/>.  */
+
 #include <stdio.h>
 #include <string.h>
 #include <utests.h>
@@ -106,7 +124,6 @@ static int test_3(void) {
     utest_assert(x->zero == NULL,  clean);
     utest_assert(x->inserts == 3,  clean);
 
-    /* This is the path that triggered the old bug. */
     err = lipfn(int,insert)(x, &k0);
     utest_assert(!err, clean);
     utest_assert(x->zero != NULL,  clean);

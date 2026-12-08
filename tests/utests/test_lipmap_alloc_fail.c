@@ -1,17 +1,21 @@
-/* Tests for allocation-failure paths in lipmap.h.
- *
- * Mocks the standard `calloc` so that the next call returns NULL.
- * Because the intended mock must be visible while <buf.h> (pulled in by
- * <lip.h>) is parsed, the #define is placed immediately before
- * #include <lipmap.h>.
- *
- * Also installs a tiny deterministic hash so the test can force the
- * table to fill up at size 2 and therefore force __dup.
- *
- * KNOWN BUGS (currently failing):
- *   __dup() failure does not restore l->inserts or l->attempts.
- *   See assertions marked KNOWN BUG below.
- */
+/* Copyright (C) 2026 Nicolas San Martin
+
+This file is part of hotl.
+
+hotl is free software; you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free
+Software Foundation; either version 3, or (at your option) any later
+version.
+
+hotl is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or
+FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
+for more details.
+
+You should have received a copy of the GNU General Public License
+along with hotl; see the file LICENSE or see
+<https://www.gnu.org/licenses/>.  */
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <utests.h>

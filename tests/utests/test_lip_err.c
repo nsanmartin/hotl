@@ -1,3 +1,21 @@
+/* Copyright (C) 2026 Nicolas San Martin
+
+This file is part of hotl.
+
+hotl is free software; you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free
+Software Foundation; either version 3, or (at your option) any later
+version.
+
+hotl is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or
+FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
+for more details.
+
+You should have received a copy of the GNU General Public License
+along with hotl; see the file LICENSE or see
+<https://www.gnu.org/licenses/>.  */
+       //
 #include <stdio.h>
 #include <string.h>
 #include <utests.h>
@@ -35,13 +53,13 @@ static int test_0(void) {
     cpy_fail_at = 0;
     int k = 5;
     err = lipfn(int,insert)(x, &k);
-    utest_assert(err, clean);                     /* error propagated */
+    utest_assert(err < 0, clean);                     /* error propagated */
     utest_assert(x->inserts == 0, clean);
 
     /* After clearing the fail flag, insertion must succeed again */
     cpy_fail_at = -1;
     err = lipfn(int,insert)(x, &k);
-    utest_assert(!err, clean);
+    utest_assert(err == 0, clean);
     utest_assert(x->inserts == 1, clean);
 
     Reset__calls();
@@ -62,17 +80,17 @@ static int test_1(void) {
 
     int k = 42;
     err = lipfn(int,del)(x, &k);
-    utest_assert(err, clean);                     /* non-zero absent */
+    utest_assert(err < 0, clean);                 /* non-zero absent */
     k = 0;
     err = lipfn(int,del)(x, &k);
-    utest_assert(err, clean);                     /* zero absent */
+    utest_assert(err < 0, clean);                 /* zero absent */
 
     err = lipfn(int,insert)(x, &k);
-    utest_assert(!err, clean);
+    utest_assert(err == 0, clean);
     err = lipfn(int,del)(x, &k);
-    utest_assert(!err, clean);
+    utest_assert(err == 0, clean);
     err = lipfn(int,del)(x, &k);
-    utest_assert(err, clean);                     /* second delete fails */
+    utest_assert(err < 0, clean);                 /* second delete fails */
 
     Reset__calls();
     status = 0;
@@ -88,15 +106,15 @@ static int test_2(void) {
     LipOf(int)* x = &(LipOf(int)){0};
     Reset__calls();
     int err = lipfn(int,init)(x, (LipInitArgs){.sz=4});
-    utest_assert(!err, clean);
+    utest_assert(err == 0, clean);
 
     int k = 7;
     err = lipfn(int,insert)(x, &k);
-    utest_assert(!err, clean);
+    utest_assert(err == 0, clean);
     long before = clean_calls;
 
     err = lipfn(int,del)(x, &k);
-    utest_assert(!err, clean);
+    utest_assert(err == 0, clean);
     utest_assert(clean_calls == before + 1, clean);
 
     Reset__calls();
@@ -107,7 +125,7 @@ clean:
     return status;
 }
 
-/* LipKTClean is invoked for every slot by clean() (≥ inserts). */
+/* LipKTClean is invoked for every slot by clean() (inserts). */
 static int test_3(void) {
     int status = 1;
     LipOf(int)* x = &(LipOf(int)){0};
@@ -117,12 +135,12 @@ static int test_3(void) {
 
     for (int i = 1; i <= 4; ++i) {
         err = lipfn(int,insert)(x, &i);
-        utest_assert(!err, clean);
+        utest_assert(err == 0, clean);
     }
     long before = clean_calls;
 
     lipfn(int,clean)(x);
-    utest_assert(clean_calls >= before + 4, clean);
+    utest_assert(clean_calls == before + 4, clean);
     utest_assert(x->inserts == 0,           clean);
     utest_assert(x->zero    == NULL,        clean);
 

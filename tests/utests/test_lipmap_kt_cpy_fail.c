@@ -1,12 +1,21 @@
-/* Tests for LipKTCpy failure inside __insert(), reached through set().
- *
- * Non-zero keys: the slot is reused, inserts is not incremented, get
- * returns NULL.  These should pass.
- *
- * Zero key: __insert() writes l->zero = e BEFORE calling LipKTCpy, so a
- * failed copy leaves l->zero dangling at a half-written entry.  That is
- * a KNOWN BUG (not fixed by patch.txt; the fix belongs in lip.h).
- */
+/* Copyright (C) 2026 Nicolas San Martin
+
+This file is part of hotl.
+
+hotl is free software; you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free
+Software Foundation; either version 3, or (at your option) any later
+version.
+
+hotl is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or
+FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
+for more details.
+
+You should have received a copy of the GNU General Public License
+along with hotl; see the file LICENSE or see
+<https://www.gnu.org/licenses/>.  */
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <utests.h>
@@ -53,9 +62,6 @@ clean:
 }
 
 
-/* Zero key: __insert() sets l->zero before calling LipKTCpy, so on
-   failure l->zero points at a half-written entry.  Currently the map
-   believes the zero key exists. */
 static int
 test_set_zero_key_kt_cpy_fail(void) {
     int status = 1;
@@ -68,11 +74,8 @@ test_set_zero_key_kt_cpy_fail(void) {
     utest_assert(err != 0, clean);
     utest_assert(x->inserts == 0, clean);
 
-    /* KNOWN BUG: l->zero should be NULL after a failed zero-key insert
-       (same pattern as the VT_Cpy fix).  Currently set to the broken
-       entry, so get(0) returns a pointer to an uninitialised value. */
-    utest_assert(x->zero == NULL, clean);       /* will fail until fixed */
-    utest_assert(!lipfn(int,int,get)(x, &k), clean); /* likewise */
+    utest_assert(x->zero == NULL, clean);
+    utest_assert(!lipfn(int,int,get)(x, &k), clean);
 
     /* Map must still recover. */
     g_fail_kt_cpy = 0;

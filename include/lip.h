@@ -72,9 +72,8 @@ Fun(clean_entry)(EntryT* e) {
 }
 
 #define Hotl_Buf_T EntryT
-#if defined(LipKTClean) || defined(LipVTClean) 
-#define Hotl_Buf_T_Clean Fun(clean_entry)
-#endif
+/* We don't #define Hotl_Buf_T_Clean. Lip will clean the entries but only no zero ones.
+*/
 #include <buf.h>
 
 #define lipsz(L) ((L)->table.len)
@@ -287,15 +286,6 @@ Fun(del)(LipType* l, LipKT* k) {
 }
 
 
-
-static inline void
-Fun(clean)(LipType*l) {
-    buffn(EntryT, clean)(liptab(l));
-    l->zero    = NULL;
-    l->inserts = 0;
-}
-
-
 static inline EntryT*
 Fun(entry_next)(LipType* l, EntryT* it) {
     EntryT* end = buffn(EntryT,end)(liptab(l));
@@ -324,6 +314,16 @@ static inline EntryT*
 Fun(entry_end)(LipType* l) { return buffn(EntryT,end)(liptab(l)); }
 
 
+
+static inline void
+Fun(clean)(LipType*l) {
+    for (EntryT* it = Fun(entry_begin)(l); it != Fun(entry_end)(l); it = Fun(entry_next)(l, it)) {
+        Fun(clean_entry)(it);
+    }
+    buffn(EntryT, clean)(liptab(l));
+    l->zero    = NULL;
+    l->inserts = 0;
+}
 
 #undef LipHash 
 #undef LipKTCmp

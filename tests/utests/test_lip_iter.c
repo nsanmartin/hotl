@@ -1,3 +1,21 @@
+/* Copyright (C) 2026 Nicolas San Martin
+
+This file is part of hotl.
+
+hotl is free software; you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free
+Software Foundation; either version 3, or (at your option) any later
+version.
+
+hotl is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or
+FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
+for more details.
+
+You should have received a copy of the GNU General Public License
+along with hotl; see the file LICENSE or see
+<https://www.gnu.org/licenses/>.  */
+
 #include <stdio.h>
 #include <utests.h>
 
@@ -11,8 +29,7 @@ static int test_0(void) {
     int err = lipfn(int,init)(x, (LipInitArgs){.sz=4});
     utest_assert(!err, clean);
 
-    utest_assert(lipfn(int,entry_begin)(x)
-              == lipfn(int,entry_end)(x), clean);
+    utest_assert(lipfn(int,entry_begin)(x) == lipfn(int,entry_end)(x), clean);
 
     status = 0;
 clean:
@@ -20,7 +37,7 @@ clean:
     return status;
 }
 
-/* N inserted non-zero keys → iteration yields exactly N entries. */
+/* N inserted non-zero keys: iteration yields exactly N entries. */
 static int test_1(void) {
     int status = 1;
     LipOf(int)* x = &(LipOf(int)){0};
