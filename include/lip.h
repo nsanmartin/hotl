@@ -96,13 +96,12 @@ static inline EntryT* Fun(__insert)(LipType* l, LipKT* k, bool found[1]);
 
 static inline int
 Fun(init)(LipType* l, LipInitArgs p) {
-    if (p.sz == 0) return 0;
     p.attempts = p.attempts ? p.attempts : LipMaximumAttempts;
     p.sz = p.sz ? p.sz : LipDefaultSize;
     l->attempts = p.sz < p.attempts ? p.sz : p.attempts;
     l->inserts = 0;
     l->zero = NULL;
-    return !buffn(EntryT, calloc)(liptab(l), p.sz);
+    return !buffn(EntryT, calloc)(liptab(l), p.sz); /* buf calloc returns NULL on error */
 }
 
 static inline int
@@ -156,7 +155,7 @@ Fun(__dup)(LipType* l) {
 
     BufOf(EntryT) t0 = *liptab(l);
     *(liptab(l))     = (BufOf(EntryT)){0};
-    size_t attempts  = nX2 < LipMaximumAttempts ? nX2 : LipMaximumAttempts;
+    const size_t attempts  = nX2 < LipMaximumAttempts ? nX2 : LipMaximumAttempts;
     if (Fun(init)(l,(LipInitArgs){.sz=nX2,.attempts=attempts}))
         goto Fail;
 
@@ -189,6 +188,9 @@ Fun(__dup)(LipType* l) {
     return 0;                                               /* Ok */
 Fail:
     if (old_zero != NULL) l->zero = old_zero;
+    else l->zero = NULL;
+    l->inserts   = inserts;
+    l->attempts  = attempts;
     free(liptab(l)->items);
     *(liptab(l))     = t0;
     return -1;
@@ -280,6 +282,8 @@ Fun(del)(LipType* l, LipKT* k) {
 static inline void
 Fun(clean)(LipType*l) {
     buffn(EntryT, clean)(liptab(l));
+    l->zero    = NULL;
+    l->inserts = 0;
 }
 
 
