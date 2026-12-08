@@ -46,7 +46,8 @@ SRCS=$(wildcard $(SRCDIR)/*.c)
 OBJ=$(SRCS:src/%.c=$(OBJDIR)/%.o)
 
 test_all: test_lipmap test_arl test_buf test_lipset \
-	test_lip_zero test_lip_err test_lip_iter test_lip_oom test_lip_dup 
+	test_lip_zero test_lip_err test_lip_iter test_lip_oom test_lip_dup \
+	test_lipmap_alloc_fail test_lipmap_kt_cpy_fail test_lipmap_vt_cpy_fail
 	$(BUILD)/test_lipmap \
 		&& $(BUILD)/test_arl \
 		&& $(BUILD)/test_buf \
@@ -55,7 +56,10 @@ test_all: test_lipmap test_arl test_buf test_lipset \
 		&& $(BUILD)/test_lip_err \
 		&& $(BUILD)/test_lip_iter \
 		&& $(BUILD)/test_lip_oom \
-		&& $(BUILD)/test_lip_dup 
+		&& $(BUILD)/test_lip_dup  \
+		&& $(BUILD)/test_lipmap_alloc_fail \
+		&& $(BUILD)/test_lipmap_kt_cpy_fail \
+		&& $(BUILD)/test_lipmap_vt_cpy_fail
 
 
 

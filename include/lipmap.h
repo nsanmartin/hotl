@@ -146,25 +146,27 @@ Fun(get)(LipType* l, LipKT* k) {
 static inline int
 Fun(set)(LipType* l, LipKT* k, LipVT* v) {
     bool found;
+    LipVT bkp   = (LipVT){0};
     EntryT* ent = Fun(__insert)(l, k, &found);
-    if (!ent) return -1;                        /* __insert ERROR */
+    if (!ent) return -1;                            /* __insert ERROR */
     if (found) {
 #ifdef LipVTClean
         LipVTClean(&ent->v);
 #else
+        memcpy(&bkp,&ent->v, sizeof bkp);
         memset(&ent->v,0, sizeof ent->v);
 #endif //LipVTClean
     }
-    if (LipVTCpy(&ent->v, v)) {
+    if (LipVTCpy(&ent->v, v)) {                     /* LipVTCpy ERROR */
         if (!found) {
             Fun(clean_entry_key)(ent);
             if (l->zero == ent) l->zero = NULL;
-            --l->inserts;
-        }
-        //TODO?: else restore previous value?
-        return -1;                              /* LipVTCpy ERROR */
+            l->inserts  -= 1;
+        } else memcpy(&ent->v, &bkp, sizeof ent->v);
+
+        return -1;
     }
-    return 0;                                   /* Ok */
+    return 0;                                       /* Ok */
 }
 
 

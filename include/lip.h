@@ -145,7 +145,8 @@ Fun(__dup)(LipType* l) {
     const size_t nX2 = n + n;
     if (nX2 < n) return -1;                                 /* size_t overflow */
 
-    const size_t inserts = l->inserts;
+    const size_t old_inserts = l->inserts;
+    const size_t old_attempts = l->attempts;
     EntryT* old_zero     = l->zero;
     EntryT zero_entry    = (EntryT){0};
 
@@ -161,7 +162,7 @@ Fun(__dup)(LipType* l) {
     if (Fun(init)(l,(LipInitArgs){.sz=nX2,.attempts=attempts}))
         goto Fail;
 
-    l->inserts = inserts;
+    l->inserts = old_inserts;
 
     if (old_zero != NULL) {
         bool found;
@@ -191,8 +192,8 @@ Fun(__dup)(LipType* l) {
 Fail:
     if (old_zero != NULL) l->zero = old_zero;
     else l->zero = NULL;
-    l->inserts   = inserts;
-    l->attempts  = attempts;
+    l->inserts   = old_inserts;
+    l->attempts  = old_attempts;
     free(liptab(l)->items);
     *(liptab(l))     = t0;
     return -1;
@@ -213,13 +214,17 @@ Fun(__insert)(LipType* l, LipKT* k, bool found[1]) {
     }
     if (!e) return NULL;                               /* __find ERROR (redundant check) */
 
-    if (Fun(is_zero)(k)) {
-        *found = l->zero != NULL;
+    const bool is_zero = Fun(is_zero)(k);
+    if (is_zero) {
+        *found  = l->zero != NULL;
         l->zero = e;
     }
 
     if (!*found) {
-        if (LipKTCpy(&e->k, k)) return NULL;              /* LipKTCpy ERROR */
+        if (LipKTCpy(&e->k, k)) {                      /* LipKTCpy ERROR */
+            if (is_zero) l->zero = NULL;
+            return NULL;              
+        }
         ++l->inserts;
     }
     return e;                                          /* Ok */

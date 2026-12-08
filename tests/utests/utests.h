@@ -24,12 +24,13 @@ along with hotl; see the file LICENSE or see
 #define RESET   "\033[0m"
 #define RED     "\033[31m"
 #define GREEN   "\033[32m"
+#define BOLD    "\033[1m"
 
 enum { TestOk = 0, TestFail = 1 };
 
-#define ASSERT_FAIL_MSG  RED "Test Failure: " RESET "assertion in line %d failed.\n"
+#define ASSERT_FAIL_MSG  RED "Test Failure: " RESET "assertion in " BOLD "%s:%d" RESET " failed.\n"
 #define utest_assert(Expr, Tag) do{ \
-    if(!(Expr)) { fprintf(stderr, ASSERT_FAIL_MSG, __LINE__); goto Tag;} }while(0)
+    if(!(Expr)) { fprintf(stderr, ASSERT_FAIL_MSG, __FILE__, __LINE__); goto Tag;} }while(0)
 
 #define utest_assert_ret(Expr) do{ if(!(Expr)) { return -1 ;} }while(0)
 
