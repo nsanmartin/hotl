@@ -5,7 +5,7 @@
 # notice and this notice are preserved.  This file is offered as-is,
 # without any warranty.
 
-CFLAGS = -g  \
+CFLAGS ?= -g  \
 	-D_FORTIFY_SOURCE=3 \
 	-Wall \
 	-Wcast-align \
